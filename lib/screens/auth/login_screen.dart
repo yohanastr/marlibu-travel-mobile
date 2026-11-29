@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/auth_provider.dart';
 
 import 'lupa_password_screen.dart';
-import '../home/home_screen.dart'; // Import halaman HomeScreen
 
 class LoginScreen extends StatefulWidget {
   final Future<void> Function(Map<String, String> data)? onLogin;
@@ -58,9 +60,9 @@ class _LoginScreenState extends State<LoginScreen> {
       String message;
 
       if (_usernameHasError && _passwordHasError) {
-        message = 'Username dan kata sandi wajib diisi';
+        message = 'Email/username dan kata sandi wajib diisi';
       } else if (_usernameHasError) {
-        message = 'Username wajib diisi';
+        message = 'Email atau username wajib diisi';
       } else {
         message = 'Kata sandi wajib diisi';
       }
@@ -97,15 +99,19 @@ class _LoginScreenState extends State<LoginScreen> {
           'password': _passwordController.text,
         });
       } else {
-        // Simulasi proses login sebelum masuk ke HomeScreen
-        await Future.delayed(const Duration(milliseconds: 800));
-        
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const HomeScreen(),
-            ),
+        final auth = context.read<AuthProvider>();
+        final ok = await auth.login(
+          _usernameController.text.trim(),
+          _passwordController.text,
+        );
+
+        if (!mounted) return;
+
+        if (ok) {
+          Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(auth.errorMessage ?? 'Login gagal')),
           );
         }
       }
@@ -296,6 +302,42 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  // LINK KE HALAMAN REGISTER
+
+  Widget _registerLink() {
+    return Center(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        children: [
+          Text(
+            'Belum punya akun? ',
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              color: const Color(0xFF1E293B),
+            ),
+          ),
+
+          GestureDetector(
+            onTap: _isLoading
+                ? null
+                : () => Navigator.pushReplacementNamed(
+                      context,
+                      '/register',
+                    ),
+            child: Text(
+              'Daftar di sini',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: primaryBlue,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // HALAMAN LOGIN
 
   @override
@@ -367,10 +409,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           mainAxisSize: MainAxisSize.min,
 
                           children: [
-                            // USERNAME
+                            // EMAIL / USERNAME
 
                             _buildInput(
-                              label: 'Username',
+                              label: 'Email / Username',
                               controller: _usernameController,
                               hasError: _usernameHasError,
 
@@ -536,6 +578,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             // LOGIN GOOGLE
 
                             _googleButton(),
+
+                            const SizedBox(height: 11),
+
+                            // BELUM PUNYA AKUN? DAFTAR
+
+                            _registerLink(),
                           ],
                         ),
                       ),

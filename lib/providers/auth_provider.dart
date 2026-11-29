@@ -7,31 +7,59 @@ class AuthProvider with ChangeNotifier {
   final AuthService _authService = AuthService();
   UserModel? _user;
   bool _isLoading = false;
+  String? _errorMessage;
 
   UserModel? get user => _user;
   bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
 
-  Future<bool> login(String email, String password) async {
+  /// Dipakai splash screen: true jika ada token tersimpan.
+  Future<bool> hasToken() async {
+    final token = await TokenHelper.getToken();
+    return token != null && token.isNotEmpty;
+  }
+
+  Future<bool> login(String identifier, String password) {
+    return _authenticate(_authService.login(identifier, password));
+  }
+
+  Future<bool> register({
+    required String name,
+    required String username,
+    required String email,
+    required String password,
+    String? phone,
+  }) {
+    return _authenticate(_authService.register(
+      name: name,
+      username: username,
+      email: email,
+      password: password,
+      phone: phone,
+    ));
+  }
+
+  // Alur sama untuk login & register: simpan token + user.
+  Future<bool> _authenticate(Future<Map<String, dynamic>> request) async {
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
-    final result = await _authService.login(email, password);
+    final result = await request;
 
-    if (result['success']) {
-      final token = result['data']['token'];
-      final userData = result['data']['user'];
-
-      await TokenHelper.saveToken(token);
-      _user = UserModel.fromJson(userData);
-      
+    if (result['success'] == true) {
+      final data = result['data'];
+      await TokenHelper.saveToken(data['token'] as String);
+      _user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
       _isLoading = false;
       notifyListeners();
       return true;
-    } else {
-      _isLoading = false;
-      notifyListeners();
-      return false;
     }
+
+    _errorMessage = result['message']?.toString() ?? 'Terjadi kesalahan';
+    _isLoading = false;
+    notifyListeners();
+    return false;
   }
 
   Future<void> logout() async {

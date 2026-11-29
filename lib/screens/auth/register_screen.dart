@@ -1,7 +1,8 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import 'login_screen.dart';
 
@@ -55,6 +56,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (value == null || value.trim().isEmpty) {
       return 'Wajib diisi';
     }
+    return null;
+  }
+
+  String? usernameValidator(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Wajib diisi';
+    }
+
+    if (!RegExp(r'^[a-zA-Z0-9._]{3,30}$').hasMatch(value.trim())) {
+      return 'Username tidak valid';
+    }
+
     return null;
   }
 
@@ -204,16 +217,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     IconButton(
                       onPressed: toggle,
                       padding: EdgeInsets.zero,
-
-                      // PERBAIKAN UKURAN ICON PASSWORD
                       constraints: const BoxConstraints.tightFor(
                         width: 35,
                         height: 35,
                       ),
-
                       visualDensity: VisualDensity.compact,
                       splashRadius: 16,
-
                       icon: Icon(
                         obscure
                             ? Icons.visibility_off_outlined
@@ -279,24 +288,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'password': _password.text,
           'password_confirmation': _confirm.text,
         });
+      } else {
+        final auth = context.read<AuthProvider>();
+        final ok = await auth.register(
+          name: _name.text.trim(),
+          username: _username.text.trim(),
+          email: _email.text.trim(),
+          password: _password.text,
+        );
+
+        if (!mounted) return;
+
+        if (!ok) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(auth.errorMessage ?? 'Registrasi gagal'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+          return;
+        }
+
+        // Backend mengembalikan token, jadi user langsung masuk.
+        Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
+        return;
       }
 
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Registrasi berhasil. Silakan masuk.',
-          ),
-          backgroundColor: AppColors.success,
-        ),
-      );
-
-      await Future.delayed(
-        const Duration(milliseconds: 500),
-      );
-
-      if (mounted) await goToLogin();
+      await goToLogin();
     } catch (e) {
       if (!mounted) return;
 
@@ -356,6 +375,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
               'G',
@@ -366,11 +386,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              'Daftar dengan Google',
-              style: GoogleFonts.poppins(
-                fontSize: 9,
-                fontWeight: FontWeight.w500,
+            Flexible(
+              child: Text(
+                'Daftar dengan Google',
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: GoogleFonts.poppins(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -481,7 +505,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     label: 'Username',
                                     controller: _username,
                                     hint: 'Buat username',
-                                    validator: requiredValidator,
+                                    validator: usernameValidator,
+                                    helper:
+                                        'Huruf, angka, titik, underscore. Minimal 3 karakter.',
                                   ),
 
                                   const SizedBox(height: 10),

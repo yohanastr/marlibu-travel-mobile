@@ -1,5 +1,6 @@
-
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -21,10 +22,14 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(seconds: 3),
     );
 
-    _carController.forward().then((_) {
+    _carController.forward().then((_) async {
       if (!mounted) return;
 
-      Navigator.pushReplacementNamed(context, '/register');
+      // Sudah punya token -> langsung ke beranda, jika tidak -> daftar
+      final loggedIn = await context.read<AuthProvider>().hasToken();
+      if (!mounted) return;
+
+      Navigator.pushReplacementNamed(context, loggedIn ? '/main' : '/register');
     });
   }
 
