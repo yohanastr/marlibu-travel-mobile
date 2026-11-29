@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../models/profile_summary_model.dart';
+import '../../services/customer_service.dart';
+
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -9,14 +12,25 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  bool _isEditing = false;
+  final CustomerService _service = CustomerService();
 
-  final TextEditingController _nameController =
-      TextEditingController(text: 'Michelle Wijaya');
-  final TextEditingController _emailController =
-      TextEditingController(text: 'Michelle@email.com');
-  final TextEditingController _phoneController =
-      TextEditingController(text: '082183787784');
+  bool _isEditing = false;
+  bool _isLoading = true;
+  bool _isSaving = false;
+  String? _errorMessage;
+
+  // Statistik & riwayat dari backend
+  ProfileSummary? _summary;
+
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
 
   @override
   void dispose() {
@@ -24,6 +38,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _emailController.dispose();
     _phoneController.dispose();
     super.dispose();
+  }
+
+  // Ambil profil + ringkasan perjalanan dari backend
+  Future<void> _loadProfile() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final results = await Future.wait([
+      _service.getProfile(),
+      _service.getSummary(),
+    ]);
+
+    if (!mounted) return;
+
+    final profileResult = results[0];
+    final summaryResult = results[1];
+
+    if (profileResult['success'] == true) {
+      final profile = profileResult['profile'];
+      _nameController.text = profile.name;
+      _emailController.text = profile.email;
+      _phoneController.text = profile.phone;
+
+      // Jika summary gagal, profil tetap tampil (statistik 0, riwayat kosong)
+      _summary = summaryResult['success'] == true
+          ? summaryResult['summary'] as ProfileSummary
+          : null;
+
+      setState(() => _isLoading = false);
+    } else {
+      setState(() {
+        _isLoading = false;
+        _errorMessage =
+            profileResult['message']?.toString() ?? 'Gagal memuat profil';
+      });
+    }
+  }
+
+  // Simpan perubahan ke backend
+  Future<void> _saveProfile() async {
+    final name = _nameController.text.trim();
+
+    if (name.isEmpty) {
+      _showSnackBar('Nama lengkap wajib diisi');
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    final result = await _service.updateProfile(
+      name: name,
+      phone: _phoneController.text.trim(),
+    );
+
+    if (!mounted) return;
+
+    setState(() => _isSaving = false);
+
+    if (result['success'] == true) {
+      final profile = result['profile'];
+      _nameController.text = profile.name;
+      _phoneController.text = profile.phone;
+
+      setState(() => _isEditing = false);
+      _showSuccessPopup();
+    } else {
+      _showSnackBar(result['message']?.toString() ?? 'Gagal menyimpan profil');
+    }
+  }
+
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: GoogleFonts.poppins(fontSize: 12)),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   void _showSuccessPopup() {
@@ -101,28 +194,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // Tampilan saat gagal memuat profil
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.wifi_off_rounded, size: 44, color: Colors.grey),
+            const SizedBox(height: 12),
+            Text(
+              _errorMessage ?? 'Gagal memuat profil',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                color: Colors.grey.shade700,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadProfile,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFF8A34),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                'Coba Lagi',
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Tampilan daftar riwayat (atau pesan kosong)
+  List<Widget> _buildHistoryList() {
+    final history = _summary?.history ?? [];
+
+    if (history.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Center(
+            child: Text(
+              'Belum ada riwayat perjalanan',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: Colors.grey.shade600,
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
+
+    return history
+        .map(
+          (item) => _buildHistoryItem(
+            from: item.originCity,
+            to: item.destinationCity,
+            date: item.formattedDate,
+            status: item.statusLabel,
+            statusColor: _statusColor(item.status),
+          ),
+        )
+        .toList();
+  }
+
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'completed':
+        return const Color(0xFF0077CC); // biru
+      case 'confirmed':
+        return const Color(0xFF2E9E5B); // hijau
+      case 'pending':
+        return const Color(0xFFFF8A34); // oranye
+      case 'cancelled':
+      case 'refunded':
+        return const Color(0xFFD64545); // merah
+      default:
+        return Colors.grey.shade600;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final riwayatList = [
-      {
-        'from': 'Jakarta',
-        'to': 'Yogyakarta',
-        'date': '2 Sep 2026',
-        'status': 'Selesai',
-      },
-      {
-        'from': 'Surabaya',
-        'to': 'Malang',
-        'date': '15 Agustus 2026',
-        'status': 'Selesai',
-      },
-      {
-        'from': 'Surabaya',
-        'to': 'Yogyakarta',
-        'date': '10 Juli 2026',
-        'status': 'Selesai',
-      },
-    ];
+    if (_isLoading) {
+      return const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(child: _buildErrorState()),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -235,15 +414,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                   ),
                                   GestureDetector(
-                                    onTap: () {
-                                      final wasEditing = _isEditing;
-                                      setState(() {
-                                        _isEditing = !_isEditing;
-                                      });
-                                      if (wasEditing) {
-                                        _showSuccessPopup();
-                                      }
-                                    },
+                                    onTap: _isSaving
+                                        ? null
+                                        : () {
+                                            if (_isEditing) {
+                                              _saveProfile();
+                                            } else {
+                                              setState(() {
+                                                _isEditing = true;
+                                              });
+                                            }
+                                          },
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 16,
@@ -256,7 +437,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(
-                                        _isEditing ? 'Simpan' : 'Edit',
+                                        _isSaving
+                                            ? 'Menyimpan...'
+                                            : (_isEditing ? 'Simpan' : 'Edit'),
                                         style: GoogleFonts.poppins(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
@@ -274,10 +457,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 enabled: _isEditing,
                               ),
                               const SizedBox(height: 12),
+                              // Email tidak bisa diubah (dipakai untuk login)
                               _buildProfileField(
                                 label: 'Email',
                                 controller: _emailController,
-                                enabled: _isEditing,
+                                enabled: false,
                                 keyboardType: TextInputType.emailAddress,
                               ),
                               const SizedBox(height: 12),
@@ -293,7 +477,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                         const SizedBox(height: 18),
 
-                        // 4. Card Riwayat Perjalanan
+                        // 4. Card Riwayat Perjalanan (data asli akun)
                         _card(
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,14 +491,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                               ),
                               const SizedBox(height: 14),
-                              ...riwayatList.map(
-                                (item) => _buildHistoryItem(
-                                  from: item['from']!,
-                                  to: item['to']!,
-                                  date: item['date']!,
-                                  status: item['status']!,
-                                ),
-                              ),
+                              ..._buildHistoryList(),
                             ],
                           ),
                         ),
@@ -353,7 +530,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           Expanded(
                             child: _buildStatColumn(
-                              count: '12',
+                              count: '${_summary?.totalTrips ?? 0}',
                               label: 'Perjalanan',
                             ),
                           ),
@@ -364,7 +541,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           Expanded(
                             child: _buildStatColumn(
-                              count: '3',
+                              count: '${_summary?.privateTrips ?? 0}',
                               label: 'Privat Trip',
                             ),
                           ),
@@ -512,6 +689,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required String to,
     required String date,
     required String status,
+    required Color statusColor,
   }) {
     return Container(
       width: double.infinity,
@@ -542,12 +720,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Row(
                   children: [
-                    Text(
-                      from,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
+                    Flexible(
+                      child: Text(
+                        from,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
                       ),
                     ),
                     const Padding(
@@ -558,12 +739,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         color: Colors.black87,
                       ),
                     ),
-                    Text(
-                      to,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
+                    Flexible(
+                      child: Text(
+                        to,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
                       ),
                     ),
                   ],
@@ -584,7 +768,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF0077CC),
+              color: statusColor,
             ),
           ),
         ],
