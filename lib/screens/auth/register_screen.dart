@@ -412,6 +412,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            // Lebar konten disamakan dengan card di LoginScreen
+            // (78% lebar layar, minimal 250, maksimal 360).
+            final double contentWidth =
+                (constraints.maxWidth * 0.78).clamp(250.0, 360.0);
+            final double sidePadding =
+                ((constraints.maxWidth - contentWidth) / 2).clamp(0.0, 999.0);
+
             // SizedBox setinggi layar → isi bisa diposisikan di tengah.
             // FittedBox: kalau layar HP pendek, seluruh isi otomatis
             // diperkecil sedikit supaya tetap muat 1 layar (tanpa scroll).
@@ -424,8 +431,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: SizedBox(
                   width: constraints.maxWidth,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: sidePadding,
                       vertical: 14,
                     ),
                     child: Column(
