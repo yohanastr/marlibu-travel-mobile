@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../history/riwayat_booking_screen.dart';
 import '../home/home_screen.dart';
-// Nanti setelah profile_screen.dart selesai di-merge, aktifkan import di bawah ini:
-// import '../profile/profile_screen.dart';
+import '../profile/profile_screen.dart';
 
 class MainNavigation extends StatefulWidget {
   final int initialIndex;
@@ -17,28 +16,21 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   late int _selectedIndex;
 
+  // Warna utama, disamakan dengan HomeScreen
+  static const Color _biru = Color(0xFF0077CC);
+
   @override
   void initState() {
     super.initState();
     _selectedIndex = widget.initialIndex;
   }
 
-  final List<Widget> _pages = [
-    const RiwayatBookingScreen(),
-    const HomeScreen(),
-    const Scaffold(
-      backgroundColor: Color(0xFFF8FAFC),
-      body: Center(
-        child: Text(
-          'Halaman Profile (Siap dihubungkan ke profile_screen.dart)',
-          style: TextStyle(
-            fontFamily: 'Poppins',
-            fontSize: 12,
-            color: Color(0xFF475569),
-          ),
-        ),
-      ),
-    ),
+  // Satu-satunya tempat bottom navbar dipasang.
+  // Halaman di bawah ini TIDAK boleh punya bottomNavigationBar sendiri.
+  final List<Widget> _pages = const [
+    RiwayatBookingScreen(),
+    HomeScreen(),
+    ProfileScreen(),
   ];
 
   @override
@@ -49,44 +41,43 @@ class _MainNavigationState extends State<MainNavigation> {
         children: _pages,
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: Colors.white,
           border: Border(
-            top: BorderSide(color: Color(0xFFE2E8F0), width: 1),
+            top: BorderSide(color: Colors.grey.shade200, width: 1.0),
           ),
           boxShadow: [
             BoxShadow(
-              color: Color(0x0D000000),
+              color: Colors.black.withOpacity(0.05),
               blurRadius: 10,
-              offset: Offset(0, -3),
+              offset: const Offset(0, -2),
             ),
           ],
         ),
         child: SafeArea(
+          top: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
             child: Row(
               children: [
                 Expanded(
                   child: _buildNavItem(
                     index: 0,
-                    icon: LucideIcons.clipboardList,
+                    icon: Icons.assignment_outlined,
                     label: 'Riwayat Booking',
                   ),
                 ),
-                const SizedBox(width: 8),
                 Expanded(
                   child: _buildNavItem(
                     index: 1,
-                    icon: LucideIcons.home,
+                    icon: Icons.home_outlined,
                     label: 'Home',
                   ),
                 ),
-                const SizedBox(width: 8),
                 Expanded(
                   child: _buildNavItem(
                     index: 2,
-                    icon: LucideIcons.userCircle,
+                    icon: Icons.account_circle_outlined,
                     label: 'Profile',
                   ),
                 ),
@@ -110,40 +101,38 @@ class _MainNavigationState extends State<MainNavigation> {
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0066B2) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected ? _biru : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
           boxShadow: isSelected
-              ? const [
+              ? [
                   BoxShadow(
-                    color: Color(0x330066B2),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
+                    color: _biru.withOpacity(0.25),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
                   ),
                 ]
               : null,
         ),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
-              size: 19,
-              color: isSelected ? Colors.white : const Color(0xFF0066B2),
+              size: 22,
+              color: isSelected ? Colors.white : _biru,
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 2),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 9.5,
+              style: GoogleFonts.poppins(
+                fontSize: 10.5,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF334155),
+                color: isSelected ? Colors.white : Colors.black87,
               ),
             ),
           ],

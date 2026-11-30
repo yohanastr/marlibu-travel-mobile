@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'private_trip_screen.dart';
 import '../booking/cari_travel_screen.dart';
 import '../history/riwayat_booking_screen.dart';
+import '../profile/pengaturan_screen.dart';
 
 typedef NotifikasiItem = Map<String, String>;
 
@@ -13,6 +15,10 @@ class NotifikasiScreen extends StatefulWidget {
 }
 
 class _NotifikasiScreenState extends State<NotifikasiScreen> {
+  // Palet warna, disamakan dengan HomeScreen
+  static const Color _biru = Color(0xFF0077CC);
+  static const Color _biruMuda = Color(0xFFEBF3FC);
+
   String _selectedKategori = 'Semua';
 
   final List<String> _kategoriTabs = [
@@ -58,32 +64,25 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
       case 'Pesan Tiket':
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => const CariTravelScreen(),
-          ),
+          MaterialPageRoute(builder: (_) => const CariTravelScreen()),
         );
         break;
       case 'Lihat detail':
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => const RiwayatBookingScreen(),
-          ),
+          MaterialPageRoute(builder: (_) => const RiwayatBookingScreen()),
         );
         break;
       case 'Beli tiket':
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => const PrivateTripScreen(),
-          ),
+          MaterialPageRoute(builder: (_) => const PrivateTripScreen()),
         );
         break;
       case 'Pengaturan':
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Menuju halaman Pengaturan Akun'),
-          ),
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const PengaturanScreen()),
         );
         break;
       default:
@@ -100,49 +99,44 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
             .toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. HEADER "< Notifikasi" + Subjudul
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 16, 20, 14),
+              padding: const EdgeInsets.fromLTRB(8, 14, 20, 14),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    onPressed: () => Navigator.pop(context),
                     icon: const Icon(
                       Icons.arrow_back_ios_new_rounded,
-                      size: 18,
-                      color: Color(0xFF0F172A),
+                      size: 20,
+                      color: Colors.black87,
                     ),
-                    onPressed: () => Navigator.pop(context),
                   ),
-                  const SizedBox(width: 10),
-                  const Expanded(
+                  const SizedBox(width: 2),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Notifikasi',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
+                          style: GoogleFonts.poppins(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
                             height: 1.2,
                           ),
                         ),
-                        SizedBox(height: 3),
+                        const SizedBox(height: 2),
                         Text(
                           'Jangan lewatkan info tentang liburanmu',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 11,
-                            color: Color(0xFF475569),
+                          style: GoogleFonts.poppins(
+                            fontSize: 11.5,
+                            color: Colors.grey.shade700,
                           ),
                         ),
                       ],
@@ -152,11 +146,10 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
               ),
             ),
 
-            // 2. FILTER TAB PILL DENGAN SHADOW (Semua, Promo, Informasi, Sistem)
+            // 2. FILTER TAB PILL (Semua, Promo, Informasi, Sistem)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: _kategoriTabs.map((tab) {
                   final bool isSelected = _selectedKategori == tab;
                   return Expanded(
@@ -166,35 +159,37 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
                       ),
                       child: GestureDetector(
                         onTap: () => setState(() => _selectedKategori = tab),
-                        child: Container(
-                          height: 32,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          height: 34,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: isSelected
-                                ? const Color(0xFF0066B2)
-                                : const Color(0xFFEBF3FA),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: isSelected
-                                    ? const Color(0x400066B2)
-                                    : const Color(0x1A000000),
-                                blurRadius: 6,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
+                            color: isSelected ? _biru : _biruMuda,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isSelected
+                                  ? _biru
+                                  : _biru.withOpacity(0.20),
+                              width: 1.0,
+                            ),
+                            boxShadow: isSelected
+                                ? [
+                                    BoxShadow(
+                                      color: _biru.withOpacity(0.25),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ]
+                                : null,
                           ),
                           child: Text(
                             tab,
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 10,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
                               fontWeight: isSelected
                                   ? FontWeight.w600
                                   : FontWeight.w500,
-                              color: isSelected
-                                  ? Colors.white
-                                  : const Color(0xFF0066B2),
+                              color: isSelected ? Colors.white : _biru,
                             ),
                           ),
                         ),
@@ -209,7 +204,7 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
             // 3. DAFTAR KARTU NOTIFIKASI
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                 itemCount: filteredList.length,
                 itemBuilder: (context, index) {
                   final item = filteredList[index];
@@ -223,18 +218,23 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
     );
   }
 
+  // Kartu notifikasi, gaya disamakan dengan kartu promo di HomeScreen
   Widget _buildNotifikasiCard(BuildContext context, NotifikasiItem item) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFEBF3FA),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: const [
+        color: _biruMuda,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: _biru.withOpacity(0.20),
+          width: 1.0,
+        ),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 6,
-            offset: Offset(0, 3),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -243,48 +243,46 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
         children: [
           Text(
             item['judul']!,
-            style: const TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF005299),
+            style: GoogleFonts.poppins(
+              fontSize: 13.5,
+              fontWeight: FontWeight.bold,
+              color: _biru,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             item['pesan']!,
-            style: const TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 10.5,
-              height: 1.4,
-              color: Color(0xFF1E293B),
+            style: GoogleFonts.poppins(
+              fontSize: 11.5,
+              height: 1.45,
+              color: Colors.grey.shade700,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerRight,
             child: InkWell(
               onTap: () => _handleAksiNotifikasi(context, item['aksi']!),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(8),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       item['aksi']!,
-                      style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 10,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF0066B2),
+                        color: _biru,
                       ),
                     ),
                     const SizedBox(width: 2),
                     const Icon(
                       Icons.chevron_right_rounded,
-                      size: 14,
-                      color: Color(0xFF0066B2),
+                      size: 16,
+                      color: _biru,
                     ),
                   ],
                 ),

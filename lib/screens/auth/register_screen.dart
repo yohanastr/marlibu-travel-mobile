@@ -23,6 +23,11 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  // Palet warna, disamakan dengan HomeScreen
+  static const Color _biru = Color(0xFF0077CC);
+  static const Color _biruMuda = Color(0xFFEBF3FC);
+  static const Color _oranye = Color(0xFFFF852D);
+
   final _formKey = GlobalKey<FormState>();
 
   final _name = TextEditingController();
@@ -47,9 +52,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   TextStyle get labelStyle => GoogleFonts.poppins(
-        fontSize: 10,
+        fontSize: 11.5,
         fontWeight: FontWeight.w500,
-        color: const Color(0xFF252525),
+        color: Colors.black87,
       );
 
   String? requiredValidator(String? value) {
@@ -76,8 +81,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return 'Wajib diisi';
     }
 
-    if (!RegExp(r'^[a-zA-Z0-9._%+-]+@gmail\.com$')
-        .hasMatch(value.trim())) {
+    if (!RegExp(r'^[a-zA-Z0-9._%+-]+@gmail\.com$').hasMatch(value.trim())) {
       return 'Email tidak valid';
     }
 
@@ -118,15 +122,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return InputDecoration(
       hintText: hint,
       hintStyle: GoogleFonts.poppins(
-        fontSize: 10,
-        color: const Color(0xFF9CA3AF),
+        fontSize: 11.5,
+        color: Colors.grey.shade600,
       ),
       filled: true,
       fillColor: Colors.white,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 12,
-        vertical: 10,
+        vertical: 11,
       ),
       suffixIcon: suffix,
       suffixIconConstraints: const BoxConstraints(
@@ -134,28 +138,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
         minHeight: 35,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
-        borderSide: const BorderSide(
-          color: Color(0xFFD5DDE5),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(
+          color: Colors.grey.shade400,
+          width: 1.0,
         ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(
-          color: AppColors.primary,
+          color: _biru,
           width: 1.2,
         ),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(
           color: AppColors.error,
         ),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(
           color: AppColors.error,
+          width: 1.2,
         ),
       ),
       errorStyle: const TextStyle(
@@ -175,16 +181,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     bool obscure = false,
     VoidCallback? toggle,
   }) {
-    final invalid =
-        _submitted && validator(controller.text) != null;
+    final invalid = _submitted && validator(controller.text) != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: labelStyle),
-
         const SizedBox(height: 4),
-
         SizedBox(
           height: 40,
           child: TextFormField(
@@ -198,8 +201,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               }
             },
             style: GoogleFonts.poppins(
-              fontSize: 10,
-              color: AppColors.textPrimary,
+              fontSize: 11.5,
+              color: Colors.black87,
             ),
             decoration: decoration(
               hint: hint,
@@ -212,7 +215,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       color: AppColors.error,
                       size: 17,
                     ),
-
                   if (toggle != null)
                     IconButton(
                       onPressed: toggle,
@@ -227,26 +229,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         obscure
                             ? Icons.visibility_off_outlined
                             : Icons.visibility_outlined,
-                        size: 16,
-                        color: AppColors.textSecondary,
+                        size: 17,
+                        color: Colors.grey.shade700,
                       ),
                     ),
-
-                  if (invalid && toggle == null)
-                    const SizedBox(width: 8),
+                  if (invalid && toggle == null) const SizedBox(width: 8),
                 ],
               ),
             ),
           ),
         ),
-
         if (helper != null) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
             helper,
             style: GoogleFonts.poppins(
-              fontSize: 8,
-              color: const Color(0xFF718096),
+              fontSize: 10,
+              color: Colors.grey.shade600,
             ),
           ),
         ],
@@ -336,9 +335,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (widget.onGoogleSignIn == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Google Sign-In belum dihubungkan.',
-          ),
+          content: Text('Google Sign-In belum dihubungkan.'),
         ),
       );
       return;
@@ -365,12 +362,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
         onPressed: _loading ? null : handleGoogleSignIn,
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white,
-          foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(
-            color: Color(0xFFD5DDE5),
+          foregroundColor: Colors.black87,
+          side: BorderSide(
+            color: Colors.grey.shade400,
+            width: 1.0,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
         child: Row(
@@ -392,8 +390,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 overflow: TextOverflow.ellipsis,
                 maxLines: 1,
                 style: GoogleFonts.poppins(
-                  fontSize: 9,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w500,
+                  color: Colors.black87,
                 ),
               ),
             ),
@@ -407,270 +406,244 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: true,
+      // Layout tidak ikut mengecil saat keyboard muncul,
+      // supaya halaman tetap 1 layar tanpa scroll.
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final width =
-                (MediaQuery.of(context).size.width * 0.73)
-                    .clamp(260.0, 380.0);
-
-            return SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight,
-                ),
-                child: Center(
-                  child: SizedBox(
-                    width: width,
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        top: 35,
-                        bottom: 24,
-                      ),
-                      child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Daftar Akun',
-                            style: GoogleFonts.poppins(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF4B5568),
-                            ),
+            // SizedBox setinggi layar → isi bisa diposisikan di tengah.
+            // FittedBox: kalau layar HP pendek, seluruh isi otomatis
+            // diperkecil sedikit supaya tetap muat 1 layar (tanpa scroll).
+            return SizedBox(
+              width: constraints.maxWidth,
+              height: constraints.maxHeight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.center,
+                child: SizedBox(
+                  width: constraints.maxWidth,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // 1. JUDUL & SUBJUDUL
+                        Text(
+                          'Daftar Akun',
+                          style: GoogleFonts.poppins(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                            height: 1.2,
                           ),
-
-                          const SizedBox(height: 2),
-
-                          Text(
-                            'Bergabung dengan Marlibu dan rencanakan liburanmu',
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              height: 1.5,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFF4B5568),
-                            ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Bergabung dengan Marlibu dan rencanakan liburanmu',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11.5,
+                            color: Colors.grey.shade700,
                           ),
+                        ),
+                        const SizedBox(height: 12),
 
-                          const SizedBox(height: 17),
-
-                          Center(
-                            child: Image.asset(
-                              'assets/images/marlibu_logo.png',
-                              width: 122,
-                              height: 75,
-                              fit: BoxFit.contain,
-                            ),
+                        // 2. LOGO DI TENGAH (tinggi sama dengan logo di Home)
+                        Center(
+                          child: Image.asset(
+                            'assets/images/marlibu_logo.png',
+                            height: 60,
+                            fit: BoxFit.contain,
                           ),
+                        ),
+                        const SizedBox(height: 12),
 
-                          const SizedBox(height: 12),
-
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.fromLTRB(
-                              18,
-                              18,
-                              18,
-                              16,
+                        // 3. CARD FORM BIRU MUDA (gaya kartu promo di Home)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                          decoration: BoxDecoration(
+                            color: _biruMuda,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: _biru.withOpacity(0.20),
+                              width: 1.0,
                             ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE5F2FF),
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x26000000),
-                                  blurRadius: 5,
-                                  offset: Offset(0, 3),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.05),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                buildField(
+                                  label: 'Nama Lengkap',
+                                  controller: _name,
+                                  hint: 'Masukkan nama lengkap',
+                                  validator: requiredValidator,
                                 ),
-                              ],
-                            ),
+                                const SizedBox(height: 8),
 
-                            child: Form(
-                              key: _formKey,
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  buildField(
-                                    label: 'Nama Lengkap',
-                                    controller: _name,
-                                    hint: 'Masukkan nama lengkap',
-                                    validator: requiredValidator,
+                                buildField(
+                                  label: 'Username',
+                                  controller: _username,
+                                  hint: 'Buat username',
+                                  validator: usernameValidator,
+                                  helper:
+                                      'Huruf, angka, titik, underscore. Minimal 3 karakter.',
+                                ),
+                                const SizedBox(height: 8),
+
+                                buildField(
+                                  label: 'Email',
+                                  controller: _email,
+                                  hint: 'contoh@gmail.com',
+                                  keyboard: TextInputType.emailAddress,
+                                  validator: emailValidator,
+                                ),
+                                const SizedBox(height: 8),
+
+                                buildField(
+                                  label: 'Password',
+                                  controller: _password,
+                                  hint: 'Buat password',
+                                  obscure: _hidePassword,
+                                  validator: passwordValidator,
+                                  helper:
+                                      'Minimal 8 karakter, huruf besar, kecil, dan angka.',
+                                  toggle: () => setState(
+                                    () => _hidePassword = !_hidePassword,
                                   ),
+                                ),
+                                const SizedBox(height: 8),
 
-                                  const SizedBox(height: 10),
-
-                                  buildField(
-                                    label: 'Username',
-                                    controller: _username,
-                                    hint: 'Buat username',
-                                    validator: usernameValidator,
-                                    helper:
-                                        'Huruf, angka, titik, underscore. Minimal 3 karakter.',
+                                buildField(
+                                  label: 'Konfirmasi Password',
+                                  controller: _confirm,
+                                  hint: 'Ulangi password',
+                                  obscure: _hideConfirm,
+                                  validator: confirmValidator,
+                                  helper:
+                                      'Masukkan kembali password yang sama.',
+                                  toggle: () => setState(
+                                    () => _hideConfirm = !_hideConfirm,
                                   ),
+                                ),
+                                const SizedBox(height: 14),
 
-                                  const SizedBox(height: 10),
-
-                                  buildField(
-                                    label: 'Email',
-                                    controller: _email,
-                                    hint: 'contoh@gmail.com',
-                                    keyboard:
-                                        TextInputType.emailAddress,
-                                    validator: emailValidator,
-                                  ),
-
-                                  const SizedBox(height: 10),
-
-                                  buildField(
-                                    label: 'Password',
-                                    controller: _password,
-                                    hint: 'Buat password',
-                                    obscure: _hidePassword,
-                                    validator: passwordValidator,
-                                    helper:
-                                        'Minimal 8 karakter, huruf besar, kecil, dan angka.',
-                                    toggle: () => setState(
-                                      () => _hidePassword =
-                                          !_hidePassword,
-                                    ),
-                                  ),
-
-                                  const SizedBox(height: 10),
-
-                                  buildField(
-                                    label: 'Konfirmasi Password',
-                                    controller: _confirm,
-                                    hint: 'Ulangi password',
-                                    obscure: _hideConfirm,
-                                    validator: confirmValidator,
-                                    helper:
-                                        'Masukkan kembali password yang sama.',
-                                    toggle: () => setState(
-                                      () => _hideConfirm =
-                                          !_hideConfirm,
-                                    ),
-                                  ),
-
-                                  const SizedBox(height: 14),
-
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: 40,
-                                    child: ElevatedButton(
-                                      onPressed: _loading
-                                          ? null
-                                          : handleRegister,
-                                      style:
-                                          ElevatedButton.styleFrom(
-                                        backgroundColor:
-                                            const Color(0xFFFF8A3D),
-                                        foregroundColor: Colors.white,
-                                        elevation: 0,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(9),
-                                        ),
+                                // Tombol oranye (sama dengan "Cari Keberangkatan")
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 40,
+                                  child: ElevatedButton(
+                                    onPressed:
+                                        _loading ? null : handleRegister,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: _oranye,
+                                      foregroundColor: Colors.white,
+                                      disabledBackgroundColor:
+                                          _oranye.withOpacity(0.6),
+                                      elevation: 2,
+                                      shadowColor: _oranye.withOpacity(0.35),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(12),
                                       ),
-                                      child: _loading
-                                          ? const SizedBox(
-                                              width: 18,
-                                              height: 18,
-                                              child:
-                                                  CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: Colors.white,
-                                              ),
-                                            )
-                                          : Text(
-                                              'Daftar Sekarang',
-                                              style:
-                                                  GoogleFonts.poppins(
-                                                fontSize: 10,
-                                                fontWeight:
-                                                    FontWeight.w700,
-                                              ),
+                                    ),
+                                    child: _loading
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
                                             ),
-                                    ),
-                                  ),
-
-                                  const SizedBox(height: 12),
-
-                                  Row(
-                                    children: [
-                                      const Expanded(
-                                        child: Divider(
-                                          color: Color(0xFFD5DDE5),
-                                        ),
-                                      ),
-
-                                      Padding(
-                                        padding:
-                                            const EdgeInsets.symmetric(
-                                          horizontal: 9,
-                                        ),
-                                        child: Text(
-                                          'ATAU',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 8,
-                                            color: AppColors
-                                                .textSecondary,
+                                          )
+                                        : Text(
+                                            'Daftar Sekarang',
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Divider(
+                                        color: Colors.grey.shade300,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                      child: Text(
+                                        'ATAU',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.grey.shade600,
                                         ),
                                       ),
+                                    ),
+                                    Expanded(
+                                      child: Divider(
+                                        color: Colors.grey.shade300,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
 
-                                      const Expanded(
-                                        child: Divider(
-                                          color: Color(0xFFD5DDE5),
+                                googleButton(),
+                                const SizedBox(height: 10),
+
+                                Center(
+                                  child: Wrap(
+                                    alignment: WrapAlignment.center,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Sudah punya akun? ',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          color: Colors.grey.shade700,
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: goToLogin,
+                                        child: Text(
+                                          'Masuk di sini',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: _biru,
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
-
-                                  const SizedBox(height: 9),
-
-                                  googleButton(),
-
-                                  const SizedBox(height: 11),
-
-                                  Center(
-                                    child: Wrap(
-                                      alignment:
-                                          WrapAlignment.center,
-                                      children: [
-                                        Text(
-                                          'Sudah punya akun? ',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 8,
-                                            color:
-                                                AppColors.textPrimary,
-                                          ),
-                                        ),
-
-                                        GestureDetector(
-                                          onTap: goToLogin,
-                                          child: Text(
-                                            'Masuk di sini',
-                                            style:
-                                                GoogleFonts.poppins(
-                                              fontSize: 8,
-                                              fontWeight:
-                                                  FontWeight.w700,
-                                              color:
-                                                  AppColors.primary,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
