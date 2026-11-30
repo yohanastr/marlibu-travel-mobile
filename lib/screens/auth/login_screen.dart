@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-
+import '../../theme/app_colors.dart';
 import 'lupa_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -33,9 +33,10 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _usernameHasError = false;
   bool _passwordHasError = false;
 
-  static const Color primaryBlue = Color(0xFF0874B9);
-  static const Color lightBlue = Color(0xFFE4F2FF);
-  static const Color orange = Color(0xFFFF914D);
+  // Palet warna, disamakan dengan HomeScreen & RegisterScreen
+  static const Color primaryBlue = Color(0xFF0077CC);
+  static const Color lightBlue = Color(0xFFEBF3FC);
+  static const Color orange = Color(0xFFFF852D);
 
   @override
   void dispose() {
@@ -49,11 +50,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _validateInputs() {
     setState(() {
-      _usernameHasError =
-          _usernameController.text.trim().isEmpty;
-
-      _passwordHasError =
-          _passwordController.text.isEmpty;
+      _usernameHasError = _usernameController.text.trim().isEmpty;
+      _passwordHasError = _passwordController.text.isEmpty;
     });
 
     if (_usernameHasError || _passwordHasError) {
@@ -176,14 +174,12 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(
           label,
           style: GoogleFonts.poppins(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: const Color(0xFF1E293B),
+            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+            color: Colors.black87,
           ),
         ),
-
-        const SizedBox(height: 5),
-
+        const SizedBox(height: 4),
         SizedBox(
           height: 40,
           child: TextField(
@@ -196,19 +192,17 @@ class _LoginScreenState extends State<LoginScreen> {
                 ? (_) => _passwordFocusNode.requestFocus()
                 : (_) => _handleLogin(),
             style: GoogleFonts.poppins(
-              fontSize: 13,
+              fontSize: 11.5,
               color: Colors.black87,
             ),
             decoration: InputDecoration(
               filled: true,
               fillColor: Colors.white,
               isDense: true,
-
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
-                vertical: 10,
+                vertical: 11,
               ),
-
               suffixIcon: onVisibilityToggle == null
                   ? null
                   : IconButton(
@@ -221,31 +215,26 @@ class _LoginScreenState extends State<LoginScreen> {
                         obscureText
                             ? Icons.visibility_off_outlined
                             : Icons.visibility_outlined,
-                        size: 18,
-                        color: const Color(0xFF64748B),
+                        size: 17,
+                        color: Colors.grey.shade700,
                       ),
                       onPressed: onVisibilityToggle,
                     ),
-
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
-
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(
-                  color: hasError
-                      ? Colors.red
-                      : const Color(0xFFCBD5E1),
+                  color: hasError ? AppColors.error : Colors.grey.shade400,
                   width: 1.0,
                 ),
               ),
-
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(
-                  color: hasError ? Colors.red : primaryBlue,
-                  width: 1.4,
+                  color: hasError ? AppColors.error : primaryBlue,
+                  width: 1.2,
                 ),
               ),
             ),
@@ -260,18 +249,18 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _googleButton() {
     return SizedBox(
       width: double.infinity,
-      height: 42,
+      height: 40,
       child: OutlinedButton(
         onPressed: _isLoading ? null : _handleGoogleSignIn,
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white,
-          foregroundColor: const Color(0xFF1E293B),
-          side: const BorderSide(
-            color: Color(0xFFCBD5E1),
+          foregroundColor: Colors.black87,
+          side: BorderSide(
+            color: Colors.grey.shade400,
             width: 1.0,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
           padding: EdgeInsets.zero,
         ),
@@ -281,19 +270,18 @@ class _LoginScreenState extends State<LoginScreen> {
             const Text(
               'G',
               style: TextStyle(
-                fontSize: 20,
+                fontSize: 19,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF4285F4),
               ),
             ),
-
             const SizedBox(width: 8),
-
             Text(
               'Masuk dengan Google',
               style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: Colors.black87,
               ),
             ),
           ],
@@ -308,27 +296,24 @@ class _LoginScreenState extends State<LoginScreen> {
     return Center(
       child: Wrap(
         alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
             'Belum punya akun? ',
             style: GoogleFonts.poppins(
               fontSize: 11,
-              color: const Color(0xFF1E293B),
+              color: Colors.grey.shade700,
             ),
           ),
-
           GestureDetector(
             onTap: _isLoading
                 ? null
-                : () => Navigator.pushReplacementNamed(
-                      context,
-                      '/register',
-                    ),
+                : () => Navigator.pushReplacementNamed(context, '/register'),
             child: Text(
               'Daftar di sini',
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: primaryBlue,
               ),
             ),
@@ -345,31 +330,26 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: true,
-
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final screenWidth = MediaQuery.of(context).size.width;
             final screenHeight = constraints.maxHeight;
 
-            final cardWidth =
-                (screenWidth * 0.78).clamp(250.0, 360.0);
+            final cardWidth = (screenWidth * 0.78).clamp(250.0, 360.0);
 
             return SingleChildScrollView(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minHeight: screenHeight,
                 ),
-
                 child: SizedBox(
                   width: double.infinity,
-
                   child: Column(
                     children: [
                       SizedBox(height: screenHeight * 0.18),
 
                       // LOGO MARLIBU
-
                       Image.asset(
                         'assets/images/marlibu_logo.png',
                         width: screenWidth * 0.40,
@@ -379,49 +359,38 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       SizedBox(height: screenHeight * 0.02),
 
-                      // CARD LOGIN
-
+                      // CARD LOGIN (gaya kartu promo di Home)
                       Container(
                         width: cardWidth,
-
-                        padding: const EdgeInsets.fromLTRB(
-                          18,
-                          20,
-                          18,
-                          18,
-                        ),
-
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
                         decoration: BoxDecoration(
                           color: lightBlue,
-                          borderRadius: BorderRadius.circular(16),
-
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: primaryBlue.withOpacity(0.20),
+                            width: 1.0,
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.15),
-                              blurRadius: 5,
-                              offset: const Offset(0, 3),
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
                             ),
                           ],
                         ),
-
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
-
                           children: [
                             // EMAIL / USERNAME
-
                             _buildInput(
                               label: 'Email / Username',
                               controller: _usernameController,
                               hasError: _usernameHasError,
-
                               onChanged: (value) {
                                 if (value.trim().isNotEmpty &&
                                     _usernameHasError) {
-                                  setState(() {
-                                    _usernameHasError = false;
-                                  });
+                                  setState(() => _usernameHasError = false);
                                 }
                               },
                             ),
@@ -429,7 +398,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(height: 10),
 
                             // KATA SANDI
-
                             _buildInput(
                               label: 'Kata Sandi',
                               controller: _passwordController,
@@ -437,31 +405,23 @@ class _LoginScreenState extends State<LoginScreen> {
                               obscureText: _obscurePassword,
                               focusNode: _passwordFocusNode,
                               textInputAction: TextInputAction.done,
-
                               onChanged: (value) {
-                                if (value.isNotEmpty &&
-                                    _passwordHasError) {
-                                  setState(() {
-                                    _passwordHasError = false;
-                                  });
+                                if (value.isNotEmpty && _passwordHasError) {
+                                  setState(() => _passwordHasError = false);
                                 }
                               },
-
                               onVisibilityToggle: () {
-                                setState(() {
-                                  _obscurePassword =
-                                      !_obscurePassword;
-                                });
+                                setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                );
                               },
                             ),
 
                             const SizedBox(height: 7),
 
                             // LUPA KATA SANDI
-
                             Align(
                               alignment: Alignment.centerRight,
-
                               child: GestureDetector(
                                 onTap: () {
                                   if (widget.onForgotPasswordTap != null) {
@@ -476,15 +436,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                     );
                                   }
                                 },
-
                                 child: Text(
                                   'Lupa kata sandi?',
                                   style: GoogleFonts.poppins(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
-                                    color: const Color(0xFF1E293B),
-                                    decoration:
-                                        TextDecoration.underline,
+                                    color: Colors.grey.shade700,
+                                    decoration: TextDecoration.underline,
+                                    decorationColor: Colors.grey.shade700,
                                   ),
                                 ),
                               ),
@@ -492,35 +451,29 @@ class _LoginScreenState extends State<LoginScreen> {
 
                             const SizedBox(height: 14),
 
-                            // TOMBOL MASUK
-
+                            // TOMBOL MASUK (sama dengan "Cari Keberangkatan")
                             SizedBox(
                               width: double.infinity,
-                              height: 42,
-
+                              height: 40,
                               child: ElevatedButton(
-                                onPressed: _isLoading
-                                    ? null
-                                    : _handleLogin,
-
+                                onPressed: _isLoading ? null : _handleLogin,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: orange,
                                   foregroundColor: Colors.white,
-                                  elevation: 0,
+                                  disabledBackgroundColor:
+                                      orange.withOpacity(0.6),
+                                  elevation: 2,
+                                  shadowColor: orange.withOpacity(0.35),
                                   padding: EdgeInsets.zero,
-
                                   shape: RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
-
                                 child: _isLoading
                                     ? const SizedBox(
                                         height: 18,
                                         width: 18,
-                                        child:
-                                            CircularProgressIndicator(
+                                        child: CircularProgressIndicator(
                                           color: Colors.white,
                                           strokeWidth: 2,
                                         ),
@@ -528,8 +481,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                     : Text(
                                         'Masuk',
                                         style: GoogleFonts.poppins(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                               ),
@@ -538,36 +491,29 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(height: 12),
 
                             // PEMBATAS ATAU
-
                             Row(
                               children: [
-                                const Expanded(
+                                Expanded(
                                   child: Divider(
-                                    color: Color(0xFFCBD5E1),
-                                    thickness: 0.9,
+                                    color: Colors.grey.shade300,
                                   ),
                                 ),
-
                                 Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(
-                                    horizontal: 9,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
                                   ),
-
                                   child: Text(
                                     'ATAU',
                                     style: GoogleFonts.poppins(
                                       fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF64748B),
+                                      fontWeight: FontWeight.w500,
+                                      color: Colors.grey.shade600,
                                     ),
                                   ),
                                 ),
-
-                                const Expanded(
+                                Expanded(
                                   child: Divider(
-                                    color: Color(0xFFCBD5E1),
-                                    thickness: 0.9,
+                                    color: Colors.grey.shade300,
                                   ),
                                 ),
                               ],
@@ -576,13 +522,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(height: 10),
 
                             // LOGIN GOOGLE
-
                             _googleButton(),
 
                             const SizedBox(height: 11),
 
                             // BELUM PUNYA AKUN? DAFTAR
-
                             _registerLink(),
                           ],
                         ),
