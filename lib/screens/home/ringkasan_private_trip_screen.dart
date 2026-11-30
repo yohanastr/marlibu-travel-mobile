@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../payment/pilih_metode_bayar_screen.dart';
 
 typedef UnitKendaraan = Map<String, dynamic>;
@@ -116,36 +117,38 @@ class _RingkasanPrivateTripScreenState
         : widget.destinasiDipilih.join(', ');
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           children: [
-            // HEADER "< Ringkasan Booking"
+            // HEADER "< Ringkasan Booking" (Disamakan dengan gaya HomeScreen)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 14, 20, 10),
-              child: Row(
-                children: [
-                  IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 18,
-                      color: Color(0xFF0F172A),
-                    ),
-                    onPressed: () => Navigator.pop(context),
+              padding: const EdgeInsets.fromLTRB(14, 14, 20, 10),
+              child: InkWell(
+                onTap: () => Navigator.pop(context),
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 18,
+                        color: Colors.black87,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Ringkasan Booking',
+                        style: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  const Text(
-                    'Ringkasan Booking',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
 
@@ -160,16 +163,15 @@ class _RingkasanPrivateTripScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Paket & Penjemputan Private Trip',
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF94A3B8),
+                            style: GoogleFonts.poppins(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF0077CC),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -179,30 +181,27 @@ class _RingkasanPrivateTripScreenState
                                   children: [
                                     Text(
                                       widget.jamJemput,
-                                      style: const TextStyle(
-                                        fontFamily: 'Poppins',
+                                      style: GoogleFonts.poppins(
                                         fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0F172A),
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.black87,
                                       ),
                                     ),
-                                    const Text(
+                                    Text(
                                       'JEMPUT',
-                                      style: TextStyle(
-                                        fontFamily: 'Poppins',
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0066B2),
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFF0077CC),
                                       ),
                                     ),
                                     Text(
                                       widget.titikJemput,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontFamily: 'Poppins',
-                                        fontSize: 10.5,
-                                        color: Color(0xFF475569),
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11,
+                                        color: Colors.grey.shade700,
                                       ),
                                     ),
                                   ],
@@ -213,34 +212,32 @@ class _RingkasanPrivateTripScreenState
                                     const EdgeInsets.symmetric(horizontal: 8),
                                 child: Column(
                                   children: [
-                                    const Text(
+                                    Text(
                                       'Private Trip',
-                                      style: TextStyle(
-                                        fontFamily: 'Poppins',
-                                        fontSize: 10.5,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF334155),
+                                        color: Colors.black87,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
                                     const Icon(
                                       Icons.directions_car_outlined,
                                       size: 20,
-                                      color: Color(0xFF0066B2),
+                                      color: Color(0xFF0077CC),
                                     ),
                                     Container(
                                       width: 72,
                                       height: 1.5,
                                       margin: const EdgeInsets.symmetric(
                                           vertical: 4),
-                                      color: const Color(0xFF0066B2),
+                                      color: const Color(0xFF0077CC),
                                     ),
                                     Text(
                                       _formatTanggal(_tanggalTrip),
-                                      style: const TextStyle(
-                                        fontFamily: 'Poppins',
+                                      style: GoogleFonts.poppins(
                                         fontSize: 10.5,
-                                        color: Color(0xFF475569),
+                                        color: Colors.grey.shade700,
                                       ),
                                     ),
                                   ],
@@ -250,32 +247,29 @@ class _RingkasanPrivateTripScreenState
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    const Text(
+                                    Text(
                                       'Tujuan',
-                                      style: TextStyle(
-                                        fontFamily: 'Poppins',
+                                      style: GoogleFonts.poppins(
                                         fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0F172A),
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.black87,
                                       ),
                                     ),
                                     Text(
                                       widget.namaKota
                                           .substring(0, 3)
                                           .toUpperCase(),
-                                      style: const TextStyle(
-                                        fontFamily: 'Poppins',
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0066B2),
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFF0077CC),
                                       ),
                                     ),
                                     Text(
                                       widget.namaKota,
-                                      style: const TextStyle(
-                                        fontFamily: 'Poppins',
-                                        fontSize: 10.5,
-                                        color: Color(0xFF475569),
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11,
+                                        color: Colors.grey.shade700,
                                       ),
                                     ),
                                   ],
@@ -283,13 +277,12 @@ class _RingkasanPrivateTripScreenState
                               ),
                             ],
                           ),
-                          const Divider(height: 18, color: Color(0xFFE2E8F0)),
+                          Divider(height: 20, color: Colors.grey.shade300),
                           Text(
                             'Destinasi: $daftarDestinasiText',
-                            style: const TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 10.5,
-                              color: Color(0xFF334155),
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              color: Colors.black87,
                             ),
                           ),
                           if (widget.linkMaps.isNotEmpty) ...[
@@ -298,17 +291,16 @@ class _RingkasanPrivateTripScreenState
                               'Maps: ${widget.linkMaps}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 10,
-                                color: Color(0xFF0066B2),
+                              style: GoogleFonts.poppins(
+                                fontSize: 10.5,
+                                color: const Color(0xFF0077CC),
                               ),
                             ),
                           ],
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
 
                     // CARD 2: KENDARAAN & KAPASITAS
                     _buildCardContainer(
@@ -318,32 +310,29 @@ class _RingkasanPrivateTripScreenState
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Kendaraan & Kapasitas',
-                                style: TextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF94A3B8),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF0077CC),
                                 ),
                               ),
                               const SizedBox(height: 6),
                               Text(
                                 widget.unit['nama'],
-                                style: const TextStyle(
-                                  fontFamily: 'Poppins',
+                                style: GoogleFonts.poppins(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F172A),
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 widget.unit['plat'],
-                                style: const TextStyle(
-                                  fontFamily: 'Poppins',
+                                style: GoogleFonts.poppins(
                                   fontSize: 11.5,
-                                  color: Color(0xFF334155),
+                                  color: Colors.grey.shade700,
                                 ),
                               ),
                             ],
@@ -351,23 +340,35 @@ class _RingkasanPrivateTripScreenState
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              const Text(
+                              Text(
                                 'Kapasitas',
-                                style: TextStyle(
-                                  fontFamily: 'Poppins',
+                                style: GoogleFonts.poppins(
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F172A),
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black87,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                widget.unit['kursi'],
-                                style: const TextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF0066B2),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEBF3FC),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: const Color(0xFF0077CC)
+                                        .withOpacity(0.25),
+                                  ),
+                                ),
+                                child: Text(
+                                  widget.unit['kursi'],
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF0077CC),
+                                  ),
                                 ),
                               ),
                             ],
@@ -375,48 +376,45 @@ class _RingkasanPrivateTripScreenState
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
 
                     // CARD 3: DATA PEMESAN & KODE PROMO
                     _buildCardContainer(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Data Pemesan',
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF94A3B8),
+                            style: GoogleFonts.poppins(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF0077CC),
                             ),
                           ),
                           const SizedBox(height: 10),
-                          const Text(
+                          Text(
                             'Nama Lengkap',
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
+                            style: GoogleFonts.poppins(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,
-                              color: Color(0xFF0F172A),
+                              color: Colors.black87,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 4),
                           _buildTextField(
                             controller: _namaController,
                             hint: 'Masukkan nama lengkap',
                           ),
                           const SizedBox(height: 10),
-                          const Text(
+                          Text(
                             'Nomor HP',
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
+                            style: GoogleFonts.poppins(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,
-                              color: Color(0xFF0F172A),
+                              color: Colors.black87,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 4),
                           _buildTextField(
                             controller: _hpController,
                             hint: 'Masukkan nomor HP',
@@ -428,13 +426,12 @@ class _RingkasanPrivateTripScreenState
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 'Jumlah Peserta',
-                                style: TextStyle(
-                                  fontFamily: 'Poppins',
+                                style: GoogleFonts.poppins(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF0F172A),
+                                  color: Colors.black87,
                                 ),
                               ),
                               Row(
@@ -446,16 +443,15 @@ class _RingkasanPrivateTripScreenState
                                         : null,
                                     icon: const Icon(
                                       Icons.remove_circle_outline_rounded,
-                                      color: Color(0xFF0066B2),
+                                      color: Color(0xFF0077CC),
                                     ),
                                   ),
                                   Text(
                                     '$_jumlahPeserta Orang',
-                                    style: const TextStyle(
-                                      fontFamily: 'Poppins',
+                                    style: GoogleFonts.poppins(
                                       fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black87,
                                     ),
                                   ),
                                   IconButton(
@@ -463,7 +459,7 @@ class _RingkasanPrivateTripScreenState
                                         setState(() => _jumlahPeserta++),
                                     icon: const Icon(
                                       Icons.add_circle_outline_rounded,
-                                      color: Color(0xFF0066B2),
+                                      color: Color(0xFF0077CC),
                                     ),
                                   ),
                                 ],
@@ -475,47 +471,50 @@ class _RingkasanPrivateTripScreenState
                           // Masukkan Kode Promo
                           Row(
                             children: [
-                              const Expanded(
+                              Expanded(
                                 flex: 5,
                                 child: Text(
                                   'Masukkan Kode Promo',
-                                  style: TextStyle(
-                                    fontFamily: 'Poppins',
+                                  style: GoogleFonts.poppins(
                                     fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF0F172A),
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black87,
                                   ),
                                 ),
                               ),
                               Expanded(
                                 flex: 5,
                                 child: Container(
-                                  height: 36,
+                                  height: 40,
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
+                                    horizontal: 12,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
+                                    color: const Color(0xFFEBF3FC),
                                     borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: Colors.grey.shade400,
+                                      width: 1.0,
+                                    ),
                                   ),
                                   child: TextField(
                                     controller: _promoController,
                                     onChanged: _cekKodePromo,
-                                    style: const TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 11,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11.5,
+                                      color: Colors.black87,
                                     ),
-                                    decoration: const InputDecoration(
+                                    decoration: InputDecoration(
                                       hintText: 'Cth : WEEKEND20',
-                                      hintStyle: TextStyle(
-                                        fontFamily: 'Poppins',
-                                        fontSize: 10,
-                                        color: Color(0xFF94A3B8),
+                                      hintStyle: GoogleFonts.poppins(
+                                        fontSize: 10.5,
+                                        color: Colors.grey.shade600,
                                       ),
                                       border: InputBorder.none,
                                       isDense: true,
                                       contentPadding:
-                                          EdgeInsets.symmetric(vertical: 9),
+                                          const EdgeInsets.symmetric(
+                                              vertical: 11),
                                     ),
                                   ),
                                 ),
@@ -526,31 +525,29 @@ class _RingkasanPrivateTripScreenState
                             const SizedBox(height: 6),
                             Text(
                               _promoInfo!,
-                              style: const TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 10,
+                              style: GoogleFonts.poppins(
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF16A34A),
+                                color: const Color(0xFF16A34A),
                               ),
                             ),
                           ],
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
 
                     // CARD 4: RINCIAN HARGA
                     _buildCardContainer(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Rincian Harga',
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF94A3B8),
+                            style: GoogleFonts.poppins(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF0077CC),
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -559,18 +556,16 @@ class _RingkasanPrivateTripScreenState
                             children: [
                               Text(
                                 'Paket ${widget.namaKota} ($_jumlahPeserta Orang)',
-                                style: const TextStyle(
-                                  fontFamily: 'Poppins',
+                                style: GoogleFonts.poppins(
                                   fontSize: 11.5,
-                                  color: Color(0xFF0F172A),
+                                  color: Colors.black87,
                                 ),
                               ),
                               Text(
                                 _formatRupiah(subtotalPaket),
-                                style: const TextStyle(
-                                  fontFamily: 'Poppins',
+                                style: GoogleFonts.poppins(
                                   fontSize: 11.5,
-                                  color: Color(0xFF0F172A),
+                                  color: Colors.black87,
                                 ),
                               ),
                             ],
@@ -581,18 +576,16 @@ class _RingkasanPrivateTripScreenState
                             children: [
                               Text(
                                 'Unit ${widget.unit['nama']}',
-                                style: const TextStyle(
-                                  fontFamily: 'Poppins',
+                                style: GoogleFonts.poppins(
                                   fontSize: 11.5,
-                                  color: Color(0xFF0F172A),
+                                  color: Colors.black87,
                                 ),
                               ),
                               Text(
                                 _formatRupiah(hargaUnit),
-                                style: const TextStyle(
-                                  fontFamily: 'Poppins',
+                                style: GoogleFonts.poppins(
                                   fontSize: 11.5,
-                                  color: Color(0xFF0F172A),
+                                  color: Colors.black87,
                                 ),
                               ),
                             ],
@@ -602,46 +595,42 @@ class _RingkasanPrivateTripScreenState
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
+                                Text(
                                   'Diskon Promo',
-                                  style: TextStyle(
-                                    fontFamily: 'Poppins',
+                                  style: GoogleFonts.poppins(
                                     fontSize: 11.5,
-                                    color: Color(0xFF16A34A),
+                                    color: const Color(0xFF16A34A),
                                   ),
                                 ),
                                 Text(
                                   '- ${_formatRupiah(potongan)}',
-                                  style: const TextStyle(
-                                    fontFamily: 'Poppins',
+                                  style: GoogleFonts.poppins(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF16A34A),
+                                    color: const Color(0xFF16A34A),
                                   ),
                                 ),
                               ],
                             ),
                           ],
-                          const Divider(height: 20, color: Color(0xFFE2E8F0)),
+                          Divider(height: 20, color: Colors.grey.shade300),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 'Total',
-                                style: TextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F172A),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
                                 ),
                               ),
                               Text(
                                 _formatRupiah(totalBayar),
-                                style: const TextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F172A),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF0077CC),
                                 ),
                               ),
                             ],
@@ -649,35 +638,37 @@ class _RingkasanPrivateTripScreenState
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
 
-                    // SYARAT DAN KETENTUAN
+                    // SYARAT DAN KETENTUAN (Disamakan dengan card promo #EBF3FC di HomeScreen)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
+                        horizontal: 16,
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFDBEAFE)),
+                        color: const Color(0xFFEBF3FC),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: const Color(0xFF0077CC).withOpacity(0.20),
+                          width: 1.0,
+                        ),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.info_outline_rounded,
-                            size: 16,
-                            color: Color(0xFF60A5FA),
+                            size: 18,
+                            color: Color(0xFF0077CC),
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Syarat dan Ketentuan Private Trip berlaku',
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 11,
-                                color: Color(0xFF64748B),
+                              style: GoogleFonts.poppins(
+                                fontSize: 11.5,
+                                color: Colors.grey.shade700,
                               ),
                             ),
                           ),
@@ -686,10 +677,10 @@ class _RingkasanPrivateTripScreenState
                     ),
                     const SizedBox(height: 18),
 
-                    // TOMBOL LANJUT KE PEMBAYARAN
+                    // TOMBOL LANJUT KE PEMBAYARAN (Disamakan dengan tombol Cari Keberangkatan di HomeScreen)
                     SizedBox(
                       width: double.infinity,
-                      height: 46,
+                      height: 44,
                       child: ElevatedButton(
                         onPressed: () {
                           if (_namaController.text.trim().isEmpty ||
@@ -711,19 +702,20 @@ class _RingkasanPrivateTripScreenState
                           );
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF7A00),
-                          foregroundColor: const Color(0xFF0F172A),
+                          backgroundColor: const Color(0xFFFF852D),
+                          foregroundColor: Colors.white,
                           elevation: 2,
+                          shadowColor:
+                              const Color(0xFFFF852D).withOpacity(0.35),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Lanjut ke Pembayaran',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -744,12 +736,13 @@ class _RingkasanPrivateTripScreenState
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.grey.shade400, width: 1.0),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0D000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -766,19 +759,22 @@ class _RingkasanPrivateTripScreenState
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: const Color(0xFFEBF3FC),
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.grey.shade400, width: 1.0),
       ),
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
-        style: const TextStyle(fontFamily: 'Poppins', fontSize: 12),
+        style: GoogleFonts.poppins(
+          fontSize: 11.5,
+          color: Colors.black87,
+        ),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(
-            fontFamily: 'Poppins',
+          hintStyle: GoogleFonts.poppins(
             fontSize: 11.5,
-            color: Color(0xFF94A3B8),
+            color: Colors.grey.shade600,
           ),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 10),

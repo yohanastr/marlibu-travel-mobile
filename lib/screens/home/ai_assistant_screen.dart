@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 typedef ChatBubbleItem = Map<String, dynamic>;
@@ -38,8 +39,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       final budgetLabel = _selectedBudget ?? '1 Jt - 1.5 Jt';
       pesanUser = '$_selectedPertanyaan\nBudget $budgetLabel';
     } else if (_selectedBudget != null) {
-      pesanUser =
-          'Rekomendasi wisata di Yogyakarta\nBudget $_selectedBudget';
+      pesanUser = 'Rekomendasi wisata di Yogyakarta\nBudget $_selectedBudget';
     }
 
     if (pesanUser.isEmpty) return;
@@ -95,15 +95,13 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       };
     }
 
-    // Pesan panduan sopan jika pertanyaan tidak terdapat di daftar rekomendasi
     return {
       'isWarning': true,
-      'text':
-          'Pertanyaan ini tidak terdapat di bagian rekomendasi AI Travel.\n'
-              'Silakan pilih atau ketik pertanyaan seputar:\n'
-              '• Rekomendasi wisata di Yogyakarta\n'
-              '• Kuliner khas Malang\n'
-              '• Susun jadwal selama liburan',
+      'text': 'Pertanyaan ini tidak terdapat di bagian rekomendasi AI Travel.\n'
+          'Silakan pilih atau ketik pertanyaan seputar:\n'
+          '• Rekomendasi wisata di Yogyakarta\n'
+          '• Kuliner khas Malang\n'
+          '• Susun jadwal selama liburan',
     };
   }
 
@@ -118,109 +116,93 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     final bool sudahMulaiChat = _chatHistory.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. HEADER ATAS (Tombol "<" + Logo Marlibu + Ikon Robot + AI Travel)
+            // 1. HEADER ATAS "< AI Assistant" (Sama persis seperti "< Private Trip")
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 14, 20, 6),
-              child: Column(
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+              padding: const EdgeInsets.fromLTRB(14, 14, 20, 8),
+              child: InkWell(
+                onTap: () {
+                  if (sudahMulaiChat) {
+                    setState(() {
+                      _chatHistory.clear();
+                      _selectedPertanyaan = null;
+                      _selectedBudget = null;
+                    });
+                  } else {
+                    Navigator.pop(context);
+                  }
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        icon: const Icon(
-                          LucideIcons.chevronLeft,
-                          size: 22,
-                          color: Color(0xFF0F172A),
-                        ),
-                        onPressed: () {
-                          if (sudahMulaiChat) {
-                            setState(() {
-                              _chatHistory.clear();
-                              _selectedPertanyaan = null;
-                              _selectedBudget = null;
-                            });
-                          } else {
-                            Navigator.pop(context);
-                          }
-                        },
+                      const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 18,
+                        color: Colors.black87,
                       ),
                       const SizedBox(width: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Image.asset(
-                          'assets/images/logo.png',
-                          height: 44,
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0066B2),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Text(
-                                'Marlibu',
-                                style: TextStyle(
-                                  fontFamily: 'Poppins',
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            );
-                          },
+                      Text(
+                        'AI Assistant',
+                        style: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
+                ),
+              ),
+            ),
 
-                  // Ikon Robot Lucide + Judul AI Travel + Subjudul Oranye
+            // IKON BOT & SUBJUDUL DI TENGAH
+            Center(
+              child: Column(
+                children: [
+                  const SizedBox(height: 4),
                   Container(
-                    padding: const EdgeInsets.all(9),
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEBF3FA),
-                      borderRadius: BorderRadius.circular(14),
+                      color: const Color(0xFFEBF3FC),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: const Color(0xFF0066B2),
-                        width: 1.6,
+                        color: const Color(0xFF0077CC).withOpacity(0.25),
+                        width: 1.0,
                       ),
                     ),
                     child: const Icon(
-                      LucideIcons.bot,
-                      color: Color(0xFF0066B2),
-                      size: 30,
+                      Icons.smart_toy_rounded,
+                      color: Color(0xFFFF852D),
+                      size: 32,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'AI Travel',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
+                    style: GoogleFonts.poppins(
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF0066B2),
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF0077CC),
                     ),
                   ),
                   const SizedBox(height: 2),
-                  const Text(
+                  Text(
                     'Asisten pintar untuk rencana liburanmu',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 10.5,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFFFF7A00),
+                      color: const Color(0xFFFF852D),
                     ),
                   ),
+                  const SizedBox(height: 6),
                 ],
               ),
             ),
@@ -236,26 +218,26 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
               child: Container(
-                height: 40,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF94A3B8)),
-                  boxShadow: const [
+                  color: const Color(0xFFEBF3FC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.shade400, width: 1.0),
+                  boxShadow: [
                     BoxShadow(
-                      color: Color(0x0D000000),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
                 child: Row(
                   children: [
-                    const SizedBox(width: 14),
-                    const Icon(
+                    const SizedBox(width: 12),
+                    Icon(
                       LucideIcons.search,
                       size: 16,
-                      color: Color(0xFF334155),
+                      color: Colors.grey.shade700,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -264,16 +246,15 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                         onChanged: (_) => setState(() {}),
                         onSubmitted: (val) =>
                             _kirimPertanyaan(customText: val),
-                        style: const TextStyle(
-                          fontFamily: 'Poppins',
+                        style: GoogleFonts.poppins(
                           fontSize: 11.5,
+                          color: Colors.black87,
                         ),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: 'Masukkan Pertanyaan',
-                          hintStyle: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 11,
-                            color: Color(0xFF94A3B8),
+                          hintStyle: GoogleFonts.poppins(
+                            fontSize: 11.5,
+                            color: Colors.grey.shade600,
                           ),
                           border: InputBorder.none,
                           isDense: true,
@@ -285,8 +266,8 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                         padding: EdgeInsets.zero,
                         icon: const Icon(
                           LucideIcons.send,
-                          size: 16,
-                          color: Color(0xFF0066B2),
+                          size: 17,
+                          color: Color(0xFFFF852D),
                         ),
                         onPressed: () =>
                             _kirimPertanyaan(customText: _inputController.text),
@@ -301,7 +282,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     );
   }
 
-  // TAMPILAN AWAL: Card Biru Muda (#EBF3FA) + Tombol Putih
+  // TAMPILAN AWAL: Card #EBF3FC dengan border & shadow senada HomeScreen
   Widget _buildInitialPromptCards() {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -309,28 +290,31 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
             decoration: BoxDecoration(
-              color: const Color(0xFFEBF3FA),
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: const [
+              color: const Color(0xFFEBF3FC),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: const Color(0xFF0077CC).withOpacity(0.20),
+                width: 1.0,
+              ),
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 3),
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Rekomendasi Pertanyaan',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF0066B2),
+                  style: GoogleFonts.poppins(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF0077CC),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -343,7 +327,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                         setState(() => _selectedPertanyaan = pertanyaan);
                         _kirimPertanyaan();
                       },
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
                       child: Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
@@ -352,27 +336,27 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: isSelected
-                                ? const Color(0xFF0066B2)
-                                : const Color(0xFFD0E2F5),
+                                ? const Color(0xFF0077CC)
+                                : Colors.grey.shade400,
+                            width: 1.0,
                           ),
-                          boxShadow: const [
+                          boxShadow: [
                             BoxShadow(
-                              color: Color(0x0D000000),
-                              blurRadius: 4,
-                              offset: Offset(0, 2),
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
                             ),
                           ],
                         ),
                         child: Text(
                           pertanyaan,
-                          style: const TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 11,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w500,
-                            color: Color(0xFF0F172A),
+                            color: Colors.black87,
                           ),
                         ),
                       ),
@@ -387,28 +371,31 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           // Card 2: Pilih budget
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFEBF3FA),
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: const [
+              color: const Color(0xFFEBF3FC),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: const Color(0xFF0077CC).withOpacity(0.20),
+                width: 1.0,
+              ),
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 3),
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Pilih budget',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFFFF7A00),
+                Text(
+                  'Pilih Budget',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFFFF852D),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -425,32 +412,37 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                             setState(() => _selectedBudget = budget);
                             _kirimPertanyaan();
                           },
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(10),
                           child: Container(
-                            height: 32,
+                            height: 36,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? const Color(0xFF0066B2)
+                                  ? const Color(0xFF0077CC)
                                   : Colors.white,
-                              borderRadius: BorderRadius.circular(8),
-                              boxShadow: const [
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: isSelected
+                                    ? const Color(0xFF0077CC)
+                                    : Colors.grey.shade400,
+                                width: 1.0,
+                              ),
+                              boxShadow: [
                                 BoxShadow(
-                                  color: Color(0x14000000),
-                                  blurRadius: 5,
-                                  offset: Offset(0, 2),
+                                  color: Colors.black.withOpacity(0.05),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
                                 ),
                               ],
                             ),
                             child: Text(
                               budget,
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 10,
+                              style: GoogleFonts.poppins(
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
                                 color: isSelected
                                     ? Colors.white
-                                    : const Color(0xFF0066B2),
+                                    : const Color(0xFF0077CC),
                               ),
                             ),
                           ),
@@ -481,23 +473,28 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
           child: Container(
             margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             constraints: BoxConstraints(
               maxWidth: MediaQuery.of(context).size.width * 0.78,
             ),
             decoration: BoxDecoration(
-              color: isWarning ? const Color(0xFFFFF7ED) : Colors.white,
-              borderRadius: BorderRadius.circular(10),
+              color: isWarning
+                  ? const Color(0xFFFFF7ED)
+                  : (isUser ? const Color(0xFFEBF3FC) : Colors.white),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: isWarning
-                    ? const Color(0xFFFF7A00)
-                    : const Color(0xFFCBD5E1),
+                    ? const Color(0xFFFF852D)
+                    : (isUser
+                        ? const Color(0xFF0077CC).withOpacity(0.25)
+                        : Colors.grey.shade400),
+                width: 1.0,
               ),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x0D000000),
-                  blurRadius: 6,
-                  offset: Offset(0, 2),
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
@@ -511,20 +508,19 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     child: Icon(
                       LucideIcons.circleAlert,
                       size: 16,
-                      color: Color(0xFFFF7A00),
+                      color: Color(0xFFFF852D),
                     ),
                   ),
                 ],
                 Flexible(
                   child: Text(
                     chat['text'],
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 10.5,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11.5,
                       height: 1.45,
                       color: isWarning
                           ? const Color(0xFF9A3412)
-                          : const Color(0xFF0F172A),
+                          : Colors.black87,
                     ),
                   ),
                 ),

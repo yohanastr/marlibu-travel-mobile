@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'ringkasan_private_trip_screen.dart';
 
 typedef UnitKendaraan = Map<String, dynamic>;
@@ -113,36 +114,38 @@ class _TitikJemputPrivateTripScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           children: [
-            // HEADER "< Detail Penjemputan" (Menyesuaikan gaya "< Detail Perjalanan")
+            // HEADER "< Detail Penjemputan" (Disamakan dengan gaya HomeScreen)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 14, 20, 10),
-              child: Row(
-                children: [
-                  IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 18,
-                      color: Color(0xFF0F172A),
-                    ),
-                    onPressed: () => Navigator.pop(context),
+              padding: const EdgeInsets.fromLTRB(14, 14, 20, 10),
+              child: InkWell(
+                onTap: () => Navigator.pop(context),
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 18,
+                        color: Colors.black87,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Detail Penjemputan',
+                        style: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  const Text(
-                    'Detail Penjemputan',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
 
@@ -151,125 +154,122 @@ class _TitikJemputPrivateTripScreenState
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
                 child: Column(
                   children: [
-                    // CARD 1: BANNER BIRU LEMBUT RINGKASAN RUTE & UNIT (Seperti card atas Detail Perjalanan)
+                    // CARD 1: BANNER RINGKASAN RUTE & UNIT (Disamakan dengan card promo #EBF3FC di HomeScreen)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEBF3FA),
-                        borderRadius: BorderRadius.circular(16),
+                        color: const Color(0xFFEBF3FC),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: const Color(0xFF0077CC).withOpacity(0.20),
+                          width: 1.0,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                      child: Column(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _formatJam(_jamJemput),
-                                    style: const TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                  const Text(
-                                    'JEMPUT',
-                                    style: TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0066B2),
-                                    ),
-                                  ),
-                                  const Text(
-                                    'Lokasi Anda',
-                                    style: TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 10.5,
-                                      color: Color(0xFF475569),
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                _formatJam(_jamJemput),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black87,
+                                ),
                               ),
-                              Column(
-                                children: [
-                                  Text(
-                                    widget.unit['nama'],
-                                    style: const TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF334155),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  const Icon(
-                                    Icons.directions_car_outlined,
-                                    size: 20,
-                                    color: Color(0xFF0066B2),
-                                  ),
-                                  Container(
-                                    width: 76,
-                                    height: 1.5,
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 4),
-                                    color: const Color(0xFF0066B2),
-                                  ),
-                                  Text(
-                                    _formatTanggal(_tanggalJemput),
-                                    style: const TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 10.5,
-                                      color: Color(0xFF475569),
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                'JEMPUT',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF0077CC),
+                                ),
                               ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  const Text(
-                                    'Private',
-                                    style: TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                  Text(
-                                    widget.namaKota
-                                        .substring(0, 3)
-                                        .toUpperCase(),
-                                    style: const TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0066B2),
-                                    ),
-                                  ),
-                                  Text(
-                                    widget.namaKota,
-                                    style: const TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 10.5,
-                                      color: Color(0xFF475569),
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                'Lokasi Anda',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Column(
+                            children: [
+                              Text(
+                                widget.unit['nama'],
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Icon(
+                                Icons.directions_car_outlined,
+                                size: 20,
+                                color: Color(0xFF0077CC),
+                              ),
+                              Container(
+                                width: 76,
+                                height: 1.5,
+                                margin:
+                                    const EdgeInsets.symmetric(vertical: 4),
+                                color: const Color(0xFF0077CC),
+                              ),
+                              Text(
+                                _formatTanggal(_tanggalJemput),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10.5,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                'Private',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              Text(
+                                widget.namaKota.substring(0, 3).toUpperCase(),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF0077CC),
+                                ),
+                              ),
+                              Text(
+                                widget.namaKota,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade700,
+                                ),
                               ),
                             ],
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
 
-                    // CARD 2: TITIK PENJEMPUTAN (Ikon Pin Merah seperti "Titik Keberangkatan")
+                    // CARD 2: TITIK PENJEMPUTAN
                     _buildIconInputCard(
                       icon: Icons.location_on_outlined,
                       iconColor: const Color(0xFFEF4444),
@@ -277,9 +277,9 @@ class _TitikJemputPrivateTripScreenState
                       hint: 'Contoh: Stasiun Malang / Alamat Rumah',
                       controller: _lokasiJemputController,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
 
-                    // CARD 3: LINK GOOGLE MAPS (Opsional, persis placeholder di screenshot temanmu)
+                    // CARD 3: LINK GOOGLE MAPS (Opsional)
                     _buildIconInputCard(
                       icon: Icons.flag_outlined,
                       iconColor: const Color(0xFFEF4444),
@@ -287,23 +287,27 @@ class _TitikJemputPrivateTripScreenState
                       hint: 'Masukkan Link Google Maps',
                       controller: _linkMapsController,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
 
-                    // CARD 4: TANGGAL & JAM PENJEMPUTAN (Ikon Stopwatch/Kalender)
+                    // CARD 4: TANGGAL PENJEMPUTAN
                     InkWell(
                       onTap: _pilihTanggal,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(18),
                       child: Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: const [
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: Colors.grey.shade400,
+                            width: 1.0,
+                          ),
+                          boxShadow: [
                             BoxShadow(
-                              color: Color(0x0D000000),
-                              blurRadius: 8,
-                              offset: Offset(0, 3),
+                              color: Colors.black.withOpacity(0.08),
+                              blurRadius: 15,
+                              offset: const Offset(0, 5),
                             ),
                           ],
                         ),
@@ -312,65 +316,66 @@ class _TitikJemputPrivateTripScreenState
                             const Icon(
                               Icons.calendar_month_outlined,
                               size: 24,
-                              color: Color(0xFF0066B2),
+                              color: Color(0xFF0077CC),
                             ),
                             const SizedBox(width: 14),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Tanggal Penjemputan',
-                                    style: TextStyle(
-                                      fontFamily: 'Poppins',
+                                    style: GoogleFonts.poppins(
                                       fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF334155),
+                                      fontWeight: FontWeight.w500,
+                                      color: Colors.grey.shade700,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     _formatTanggal(_tanggalJemput),
-                                    style: const TextStyle(
-                                      fontFamily: 'Poppins',
+                                    style: GoogleFonts.poppins(
                                       fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black87,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const Text(
+                            Text(
                               'Ubah',
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 11,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFFFF7A00),
+                                color: const Color(0xFFFF852D),
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
 
-                    // CARD 5: JAM PENJEMPUTAN (Ikon Pink seperti "Durasi Perjalanan")
+                    // CARD 5: JAM PENJEMPUTAN
                     InkWell(
                       onTap: _pilihJam,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(18),
                       child: Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: const [
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: Colors.grey.shade400,
+                            width: 1.0,
+                          ),
+                          boxShadow: [
                             BoxShadow(
-                              color: Color(0x0D000000),
-                              blurRadius: 8,
-                              offset: Offset(0, 3),
+                              color: Colors.black.withOpacity(0.08),
+                              blurRadius: 15,
+                              offset: const Offset(0, 5),
                             ),
                           ],
                         ),
@@ -386,35 +391,32 @@ class _TitikJemputPrivateTripScreenState
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Jam Penjemputan',
-                                    style: TextStyle(
-                                      fontFamily: 'Poppins',
+                                    style: GoogleFonts.poppins(
                                       fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF334155),
+                                      fontWeight: FontWeight.w500,
+                                      color: Colors.grey.shade700,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     _formatJam(_jamJemput),
-                                    style: const TextStyle(
-                                      fontFamily: 'Poppins',
+                                    style: GoogleFonts.poppins(
                                       fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black87,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const Text(
+                            Text(
                               'Ubah',
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 11,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFFFF7A00),
+                                color: const Color(0xFFFF852D),
                               ),
                             ),
                           ],
@@ -423,7 +425,7 @@ class _TitikJemputPrivateTripScreenState
                     ),
                     const SizedBox(height: 18),
 
-                    // CARD HARGA UNIT RATA KANAN (Persis card "Harga Perorang" di kanan bawah)
+                    // CARD HARGA UNIT RATA KANAN
                     Align(
                       alignment: Alignment.centerRight,
                       child: Container(
@@ -433,34 +435,36 @@ class _TitikJemputPrivateTripScreenState
                         ),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: const [
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: Colors.grey.shade400,
+                            width: 1.0,
+                          ),
+                          boxShadow: [
                             BoxShadow(
-                              color: Color(0x0D000000),
-                              blurRadius: 8,
-                              offset: Offset(0, 3),
+                              color: Colors.black.withOpacity(0.08),
+                              blurRadius: 15,
+                              offset: const Offset(0, 5),
                             ),
                           ],
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            const Text(
+                            Text(
                               'Biaya Unit Kendaraan',
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 10.5,
-                                color: Color(0xFF475569),
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                color: Colors.grey.shade700,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               widget.unit['harga'],
-                              style: const TextStyle(
-                                fontFamily: 'Poppins',
+                              style: GoogleFonts.poppins(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF0077CC),
                               ),
                             ),
                           ],
@@ -472,23 +476,24 @@ class _TitikJemputPrivateTripScreenState
                     // TOMBOL LANJUT KE RINGKASAN BOOKING
                     SizedBox(
                       width: double.infinity,
-                      height: 46,
+                      height: 44,
                       child: ElevatedButton(
                         onPressed: _lanjutKeRingkasan,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF7A00),
-                          foregroundColor: const Color(0xFF0F172A),
+                          backgroundColor: const Color(0xFFFF852D),
+                          foregroundColor: Colors.white,
                           elevation: 2,
+                          shadowColor:
+                              const Color(0xFFFF852D).withOpacity(0.35),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Lanjut ke Ringkasan Booking',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -512,52 +517,66 @@ class _TitikJemputPrivateTripScreenState
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.grey.shade400, width: 1.0),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0D000000),
-            blurRadius: 8,
-            offset: Offset(0, 3),
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 24, color: iconColor),
-          const SizedBox(width: 14),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 22, color: iconColor),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontFamily: 'Poppins',
+                  style: GoogleFonts.poppins(
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF334155),
+                    fontWeight: FontWeight.w500,
+                    color: Colors.black87,
                   ),
                 ),
-                TextField(
-                  controller: controller,
-                  style: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 12,
-                    color: Color(0xFF0F172A),
-                  ),
-                  decoration: InputDecoration(
-                    hintText: hint,
-                    hintStyle: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 11.5,
-                      color: Color(0xFF94A3B8),
+                const SizedBox(height: 6),
+                Container(
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEBF3FC),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: Colors.grey.shade400,
+                      width: 1.0,
                     ),
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.only(top: 4, bottom: 2),
+                  ),
+                  child: TextField(
+                    controller: controller,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11.5,
+                      color: Colors.black87,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: hint,
+                      hintStyle: GoogleFonts.poppins(
+                        fontSize: 11.5,
+                        color: Colors.grey.shade600,
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
                   ),
                 ),
               ],

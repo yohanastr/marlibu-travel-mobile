@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'pilih_unit_screen.dart';
 
 typedef PaketWisataItem = Map<String, dynamic>;
@@ -61,35 +62,35 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFD6E6F5),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header "< Privat Trip"
+            // Header "< Privat Trip" (Disamakan dengan gaya HomeScreen)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 20, 8),
+              padding: const EdgeInsets.fromLTRB(14, 14, 20, 10),
               child: InkWell(
                 onTap: () => Navigator.pop(context),
-                borderRadius: BorderRadius.circular(8),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.arrow_back_ios_new_rounded,
-                        size: 16,
-                        color: Color(0xFF0F172A),
+                        size: 18,
+                        color: Colors.black87,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       Text(
-                        'Privat Trip',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
+                        'Private Trip',
+                        style: GoogleFonts.poppins(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
                         ),
                       ),
                     ],
@@ -98,39 +99,41 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
               ),
             ),
 
-            // Search Bar Putih Membulat
+            // Search Bar (Disamakan dengan input #EBF3FC + border grey.shade400 di HomeScreen)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Container(
-                height: 38,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF94A3B8)),
+                  color: const Color(0xFFEBF3FC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade400, width: 1.0),
                 ),
                 child: TextField(
                   controller: _searchController,
                   onChanged: (val) => setState(() => _searchQuery = val),
-                  style: const TextStyle(fontFamily: 'Poppins', fontSize: 12),
-                  decoration: const InputDecoration(
-                    hintText: 'Search destination...',
-                    hintStyle: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 11,
-                      color: Color(0xFF94A3B8),
+                  style: GoogleFonts.poppins(
+                    fontSize: 11.5,
+                    color: Colors.black87,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Cari destinasi wisata...',
+                    hintStyle: GoogleFonts.poppins(
+                      fontSize: 11.5,
+                      color: Colors.grey.shade600,
                     ),
                     prefixIcon: Icon(
                       Icons.search_rounded,
                       size: 18,
-                      color: Color(0xFF475569),
+                      color: Colors.grey.shade700,
                     ),
                     border: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(vertical: 9),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
 
             // Daftar Kartu Destinasi (YOGYAKARTA, BALI, BROMO)
             Expanded(
@@ -158,11 +161,10 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
       children: [
         Text(
           paket['judul'],
-          style: const TextStyle(
-            fontFamily: 'Poppins',
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF0066B2),
+          style: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFF0077CC),
           ),
         ),
         const SizedBox(height: 6),
@@ -176,15 +178,16 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
             );
           },
           child: Container(
-            margin: const EdgeInsets.only(bottom: 16),
+            margin: const EdgeInsets.only(bottom: 18),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: const [
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.grey.shade400, width: 1.0),
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 3),
+                  color: Colors.black.withOpacity(0.08),
+                  blurRadius: 15,
+                  offset: const Offset(0, 5),
                 ),
               ],
             ),
@@ -194,21 +197,21 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
                 // Gambar Wisata
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(14),
+                    top: Radius.circular(17),
                   ),
                   child: Image.network(
                     paket['imageUrl'],
-                    height: 110,
+                    height: 120,
                     width: double.infinity,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Container(
-                      height: 110,
-                      color: const Color(0xFFCBD5E1),
+                      height: 120,
+                      color: const Color(0xFFEBF3FC),
                       child: const Center(
                         child: Icon(
-                          Icons.landscape,
+                          Icons.landscape_rounded,
                           size: 40,
-                          color: Colors.white,
+                          color: Color(0xFF0077CC),
                         ),
                       ),
                     ),
@@ -218,8 +221,8 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
                 // Bagian Bawah Kartu (Harga & Tombol Detail ->)
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+                    horizontal: 16,
+                    vertical: 12,
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -229,19 +232,17 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
                           children: [
                             TextSpan(
                               text: paket['harga'],
-                              style: const TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
+                              style: GoogleFonts.poppins(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
                               ),
                             ),
                             TextSpan(
                               text: paket['satuan'],
-                              style: const TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 9,
-                                color: Color(0xFF64748B),
+                              style: GoogleFonts.poppins(
+                                fontSize: 10.5,
+                                color: Colors.grey.shade700,
                               ),
                             ),
                           ],
@@ -249,29 +250,28 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
+                          horizontal: 12,
+                          vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0066B2),
-                          borderRadius: BorderRadius.circular(6),
+                          color: const Color(0xFF0077CC),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
                               'Detail',
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 10,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,
                               ),
                             ),
-                            SizedBox(width: 4),
-                            Icon(
+                            const SizedBox(width: 4),
+                            const Icon(
                               Icons.arrow_forward_rounded,
-                              size: 11,
+                              size: 13,
                               color: Colors.white,
                             ),
                           ],
@@ -290,7 +290,7 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
 }
 
 // ============================================================================
-// LAYAR 2: DETAIL PRIVATE TRIP (Destinasi Wisata Bisa Diklik / Dipilih)
+// LAYAR 2: DETAIL PRIVATE TRIP (Disamakan dengan Style & Warna HomeScreen)
 // ============================================================================
 class DetailPrivateTripScreen extends StatefulWidget {
   final PaketWisataItem paket;
@@ -313,7 +313,7 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
         List<String>.from(widget.paket['fasilitas']);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: Colors.white,
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,16 +323,16 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
               children: [
                 Image.network(
                   widget.paket['imageUrl'],
-                  height: 200,
+                  height: 210,
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) => Container(
-                    height: 200,
-                    color: const Color(0xFF0066B2),
+                    height: 210,
+                    color: const Color(0xFF0077CC),
                   ),
                 ),
                 Container(
-                  height: 200,
+                  height: 210,
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
@@ -346,17 +346,17 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                   ),
                 ),
                 Positioned(
-                  top: 36,
-                  left: 14,
+                  top: 38,
+                  left: 16,
                   child: CircleAvatar(
-                    backgroundColor: Colors.white.withValues(alpha: 0.85),
+                    backgroundColor: Colors.white.withOpacity(0.9),
                     radius: 18,
                     child: IconButton(
                       padding: EdgeInsets.zero,
                       icon: const Icon(
                         Icons.arrow_back_ios_new_rounded,
                         size: 16,
-                        color: Color(0xFF0F172A),
+                        color: Colors.black87,
                       ),
                       onPressed: () => Navigator.pop(context),
                     ),
@@ -367,10 +367,9 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                   left: 20,
                   child: Text(
                     widget.paket['namaKota'],
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
+                    style: GoogleFonts.poppins(
                       fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.bold,
                       color: Colors.white,
                     ),
                   ),
@@ -389,13 +388,16 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                      boxShadow: const [
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: Colors.grey.shade400,
+                        width: 1.0,
+                      ),
+                      boxShadow: [
                         BoxShadow(
-                          color: Color(0x0A000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 3),
+                          color: Colors.black.withOpacity(0.08),
+                          blurRadius: 15,
+                          offset: const Offset(0, 5),
                         ),
                       ],
                     ),
@@ -405,23 +407,21 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Destinasi wisata',
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
+                            Text(
+                              'Destinasi Wisata',
+                              style: GoogleFonts.poppins(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF0077CC),
                               ),
                             ),
                             if (_destinasiDipilih.isNotEmpty)
                               Text(
                                 '${_destinasiDipilih.length} dipilih',
-                                style: const TextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontSize: 10,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFFFF7A00),
+                                  color: const Color(0xFFFF852D),
                                 ),
                               ),
                           ],
@@ -445,11 +445,11 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
 
                             return Material(
                               color: isSelected
-                                  ? const Color(0xFFFF7A00)
-                                  : const Color(0xFF0066B2),
-                              borderRadius: BorderRadius.circular(8),
+                                  ? const Color(0xFFFF852D)
+                                  : const Color(0xFF0077CC),
+                              borderRadius: BorderRadius.circular(10),
                               child: InkWell(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(10),
                                 onTap: () {
                                   setState(() {
                                     if (isSelected) {
@@ -466,16 +466,15 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                                       if (isSelected) ...[
                                         const Icon(
                                           Icons.check_circle,
-                                          size: 13,
+                                          size: 14,
                                           color: Colors.white,
                                         ),
                                         const SizedBox(width: 4),
                                       ],
                                       Text(
                                         namaTempat,
-                                        style: const TextStyle(
-                                          fontFamily: 'Poppins',
-                                          fontSize: 11,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11.5,
                                           fontWeight: FontWeight.w600,
                                           color: Colors.white,
                                         ),
@@ -497,47 +496,48 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                      boxShadow: const [
+                      color: const Color(0xFFEBF3FC),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: const Color(0xFF0077CC).withOpacity(0.20),
+                        width: 1.0,
+                      ),
+                      boxShadow: [
                         BoxShadow(
-                          color: Color(0x0A000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 3),
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
                         ),
                       ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'SUDAH TERMASUK',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
+                        Text(
+                          'Sudah Termasuk',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF0077CC),
                           ),
                         ),
-                        const Divider(height: 18, color: Color(0xFFE2E8F0)),
+                        const Divider(height: 18, color: Colors.black12),
                         ...fasilitasList.map((fasilitas) {
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 8),
                             child: Row(
                               children: [
                                 const Icon(
-                                  Icons.check_rounded,
+                                  Icons.check_circle_outline_rounded,
                                   size: 16,
-                                  color: Color(0xFF0F172A),
+                                  color: Color(0xFF0077CC),
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
                                   fasilitas,
-                                  style: const TextStyle(
-                                    fontFamily: 'Poppins',
-                                    fontSize: 12,
-                                    color: Color(0xFF1E293B),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11.5,
+                                    color: Colors.black87,
                                   ),
                                 ),
                               ],
@@ -560,28 +560,26 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                           decoration: const BoxDecoration(
                             border: Border(
                               bottom: BorderSide(
-                                color: Color(0xFF0066B2),
+                                color: Color(0xFF0077CC),
                                 width: 1.5,
                               ),
                             ),
                           ),
                           child: Text(
                             widget.paket['harga'],
-                            style: const TextStyle(
-                              fontFamily: 'Poppins',
+                            style: GoogleFonts.poppins(
                               fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0066B2),
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF0077CC),
                             ),
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
+                        Text(
                           'Harga per orang',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 10,
-                            color: Color(0xFF475569),
+                          style: GoogleFonts.poppins(
+                            fontSize: 10.5,
+                            color: Colors.grey.shade700,
                           ),
                         ),
                       ],
@@ -589,10 +587,10 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                   ),
                   const SizedBox(height: 18),
 
-                  // Tombol Oranye "Pilih Unit Kendaraan ->" mengirim data paket ke PilihUnitScreen
+                  // Tombol Oranye "Pilih Unit Kendaraan ->" (Disamakan dengan tombol Cari Keberangkatan di HomeScreen)
                   SizedBox(
                     width: double.infinity,
-                    height: 46,
+                    height: 44,
                     child: ElevatedButton(
                       onPressed: () {
                         final int hargaAngka = int.tryParse(
@@ -615,26 +613,27 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                         );
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF7A00),
-                        foregroundColor: const Color(0xFF0F172A),
+                        backgroundColor: const Color(0xFFFF852D),
+                        foregroundColor: Colors.white,
                         elevation: 2,
+                        shadowColor:
+                            const Color(0xFFFF852D).withOpacity(0.35),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
                             'Pilih Unit Kendaraan',
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          SizedBox(width: 8),
-                          Icon(Icons.arrow_forward_rounded, size: 18),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.arrow_forward_rounded, size: 18),
                         ],
                       ),
                     ),

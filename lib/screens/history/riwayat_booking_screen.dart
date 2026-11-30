@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'detail_riwayat_screen.dart';
 
@@ -91,41 +92,44 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. HEADER "< Riwayat Pesanan"
+            // 1. HEADER "< Riwayat Pesanan" (Disamakan dengan gaya HomeScreen)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 16, 20, 14),
-              child: Row(
-                children: [
-                  IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    icon: const Icon(
-                      LucideIcons.chevronLeft,
-                      size: 22,
-                      color: Color(0xFF0F172A),
-                    ),
-                    onPressed: () {
-                      if (Navigator.canPop(context)) {
-                        Navigator.pop(context);
-                      }
-                    },
+              padding: const EdgeInsets.fromLTRB(14, 14, 20, 12),
+              child: InkWell(
+                onTap: () {
+                  if (Navigator.canPop(context)) {
+                    Navigator.pop(context);
+                  }
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 18,
+                        color: Colors.black87,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Riwayat Pesanan',
+                        style: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Riwayat Pesanan',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
 
@@ -143,20 +147,26 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                       child: GestureDetector(
                         onTap: () => setState(() => _selectedFilter = tab),
                         child: Container(
-                          height: 34,
+                          height: 36,
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? const Color(0xFF0066B2)
-                                : const Color(0xFFEBF3FA),
-                            borderRadius: BorderRadius.circular(18),
+                                ? const Color(0xFF0077CC)
+                                : const Color(0xFFEBF3FC),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSelected
+                                  ? const Color(0xFF0077CC)
+                                  : const Color(0xFF0077CC).withOpacity(0.20),
+                              width: 1.0,
+                            ),
                             boxShadow: [
                               BoxShadow(
                                 color: isSelected
-                                    ? const Color(0x400066B2)
-                                    : const Color(0x1A000000),
-                                blurRadius: 6,
+                                    ? const Color(0xFF0077CC).withOpacity(0.25)
+                                    : Colors.black.withOpacity(0.05),
+                                blurRadius: 8,
                                 offset: const Offset(0, 3),
                               ),
                             ],
@@ -165,16 +175,13 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                             tab,
                             textAlign: TextAlign.center,
                             maxLines: 2,
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 9,
+                            style: GoogleFonts.poppins(
+                              fontSize: 9.5,
                               height: 1.15,
                               fontWeight: isSelected
                                   ? FontWeight.w600
                                   : FontWeight.w500,
-                              color: isSelected
-                                  ? Colors.white
-                                  : const Color(0xFF0F172A),
+                              color: isSelected ? Colors.white : Colors.black87,
                             ),
                           ),
                         ),
@@ -207,17 +214,17 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
     final String status = item['status']!;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
-        boxShadow: const [
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.grey.shade400, width: 1.0),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0F000000),
-            blurRadius: 8,
-            offset: Offset(0, 3),
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -229,27 +236,27 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
             children: [
               Text(
                 item['layanan']!,
-                style: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF475569),
+                style: GoogleFonts.poppins(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF0077CC),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
-                  vertical: 3,
+                  vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0066B2),
-                  borderRadius: BorderRadius.circular(12),
+                  color: status == 'Dibatalkan'
+                      ? Colors.grey.shade600
+                      : const Color(0xFF0077CC),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   status,
-                  style: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 9.5,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
@@ -257,7 +264,7 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
 
           // Baris 2: Rute Asal --- [Ikon Mobil] --- Rute Tujuan
           Row(
@@ -268,19 +275,17 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                 children: [
                   Text(
                     item['asal']!,
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A),
+                    style: GoogleFonts.poppins(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
                     ),
                   ),
                   Text(
                     item['jamBerangkat']!,
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 10,
-                      color: Color(0xFF64748B),
+                    style: GoogleFonts.poppins(
+                      fontSize: 10.5,
+                      color: Colors.grey.shade700,
                     ),
                   ),
                 ],
@@ -296,14 +301,14 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                         width: 7,
                         height: 7,
                         decoration: const BoxDecoration(
-                          color: Color(0xFF0066B2),
+                          color: Color(0xFF0077CC),
                           shape: BoxShape.circle,
                         ),
                       ),
                       Expanded(
                         child: Container(
                           height: 1.5,
-                          color: const Color(0xFFCBD5E1),
+                          color: Colors.grey.shade300,
                         ),
                       ),
                       const Padding(
@@ -311,20 +316,20 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                         child: Icon(
                           LucideIcons.car,
                           size: 18,
-                          color: Color(0xFF0066B2),
+                          color: Color(0xFF0077CC),
                         ),
                       ),
                       Expanded(
                         child: Container(
                           height: 1.5,
-                          color: const Color(0xFFCBD5E1),
+                          color: Colors.grey.shade300,
                         ),
                       ),
                       Container(
                         width: 7,
                         height: 7,
                         decoration: const BoxDecoration(
-                          color: Color(0xFFFF7A00),
+                          color: Color(0xFFFF852D),
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -339,26 +344,24 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                 children: [
                   Text(
                     item['tujuan']!,
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A),
+                    style: GoogleFonts.poppins(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
                     ),
                   ),
                   Text(
                     item['jamTiba']!,
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 10,
-                      color: Color(0xFF64748B),
+                    style: GoogleFonts.poppins(
+                      fontSize: 10.5,
+                      color: Colors.grey.shade700,
                     ),
                   ),
                 ],
               ),
             ],
           ),
-          const Divider(height: 18, color: Color(0xFFE2E8F0)),
+          Divider(height: 20, color: Colors.grey.shade300),
 
           // Baris 3: Tanggal & Kode Booking (Kiri) + Harga & Lihat Tiket > (Kanan)
           Row(
@@ -370,10 +373,9 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                 children: [
                   RichText(
                     text: TextSpan(
-                      style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 10,
-                        color: Color(0xFF64748B),
+                      style: GoogleFonts.poppins(
+                        fontSize: 10.5,
+                        color: Colors.grey.shade700,
                       ),
                       children: [
                         const TextSpan(text: 'Tanggal: '),
@@ -381,7 +383,7 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                           text: item['tanggal']!,
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF0F172A),
+                            color: Colors.black87,
                           ),
                         ),
                       ],
@@ -390,10 +392,9 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                   const SizedBox(height: 2),
                   RichText(
                     text: TextSpan(
-                      style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 10,
-                        color: Color(0xFF64748B),
+                      style: GoogleFonts.poppins(
+                        fontSize: 10.5,
+                        color: Colors.grey.shade700,
                       ),
                       children: [
                         const TextSpan(text: 'Kode: '),
@@ -401,7 +402,7 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                           text: item['kode']!,
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF0F172A),
+                            color: Colors.black87,
                           ),
                         ),
                       ],
@@ -414,14 +415,13 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                 children: [
                   Text(
                     item['harga']!,
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   GestureDetector(
                     onTap: () {
                       Navigator.push(
@@ -431,23 +431,22 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                         ),
                       );
                     },
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           'Lihat Tiket',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 10.5,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF0066B2),
+                            color: const Color(0xFFFF852D),
                           ),
                         ),
-                        SizedBox(width: 2),
-                        Icon(
+                        const SizedBox(width: 2),
+                        const Icon(
                           LucideIcons.chevronRight,
-                          size: 13,
-                          color: Color(0xFF0066B2),
+                          size: 14,
+                          color: Color(0xFFFF852D),
                         ),
                       ],
                     ),
