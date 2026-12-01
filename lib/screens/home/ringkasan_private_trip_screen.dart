@@ -1,29 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../models/private_trip_model.dart';
+import '../../services/private_trip_service.dart';
+import '../../utils/format_helper.dart';
 import '../payment/pilih_metode_bayar_screen.dart';
 
-typedef UnitKendaraan = Map<String, dynamic>;
-
 class RingkasanPrivateTripScreen extends StatefulWidget {
-  final String namaKota;
-  final int hargaPaketAngka;
-  final List<String> destinasiDipilih;
-  final UnitKendaraan unit;
-  final String titikJemput;
-  final String linkMaps;
-  final DateTime? tanggalJemput;
-  final String jamJemput;
+  final PrivateTripCity city;
+  final PrivateTripOrder order;
+  final PrivateTripUnit unit;
 
   const RingkasanPrivateTripScreen({
     super.key,
-    required this.namaKota,
-    required this.hargaPaketAngka,
-    required this.destinasiDipilih,
+    required this.city,
+    required this.order,
     required this.unit,
-    this.titikJemput = 'Titik Jemput',
-    this.linkMaps = '',
-    this.tanggalJemput,
-    this.jamJemput = '08:00 WIB',
   });
 
   @override
@@ -33,753 +26,548 @@ class RingkasanPrivateTripScreen extends StatefulWidget {
 
 class _RingkasanPrivateTripScreenState
     extends State<RingkasanPrivateTripScreen> {
-  final TextEditingController _namaController = TextEditingController();
-  final TextEditingController _hpController = TextEditingController();
-  final TextEditingController _promoController = TextEditingController();
+  final PrivateTripService _service = PrivateTripService();
 
-  late DateTime _tanggalTrip;
-  int _jumlahPeserta = 2;
-  double _diskonPersen = 0.0;
-  String? _promoInfo;
+  bool _isAgreed = false;
+  bool _showSubmitError = false;
+  bool _isSubmitting = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _tanggalTrip =
-        widget.tanggalJemput ?? DateTime.now().add(const Duration(days: 3));
-  }
+  int get _hargaPaket => widget.city.price;
+  int get _tambahanUnit => widget.unit.surcharge;
+  int get _totalHarga => _hargaPaket + _tambahanUnit;
 
-  @override
-  void dispose() {
-    _namaController.dispose();
-    _hpController.dispose();
-    _promoController.dispose();
-    super.dispose();
-  }
-
-  String _formatRupiah(int angka) {
-    final str = angka.toString();
-    final buffer = StringBuffer();
-    for (int i = 0; i < str.length; i++) {
-      final reverseIndex = str.length - i;
-      if (i > 0 && reverseIndex % 3 == 0) {
-        buffer.write('.');
-      }
-      buffer.write(str[i]);
-    }
-    return 'Rp ${buffer.toString()}';
-  }
-
-  String _formatTanggal(DateTime date) {
-    const bulan = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
+  // Syarat & ketentuan khusus privat trip
+  String get _syaratText {
+    final items = <String>[
+      'Kendaraan dan driver digunakan khusus untuk rombongan Anda',
+      'Driver menjemput sesuai titik, tanggal, dan jam yang dipesan',
+      if (widget.city.isMultiDay)
+        'Biaya hotel/penginapan belum termasuk dalam paket',
+      'Biaya di luar fasilitas ditanggung penumpang',
+      'Pembatalan dan pengembalian dana mengikuti kebijakan refund (pengembalian dana 75% dari total pesanan)',
+      'Dilarang membawa hewan/barang berbau yang mengganggu kenyamanan',
+      'Konfirmasi titik jemput serta tujuan sudah sesuai',
     ];
-    return '${date.day} ${bulan[date.month - 1]} ${date.year}';
+    return items.map((e) => '• $e').join('\n');
   }
 
-  void _cekKodePromo(String val) {
-    final kode = val.trim().toUpperCase();
+  // Membuat booking di backend, lalu lanjut ke pilih metode pembayaran
+  Future<void> _handleLanjut() async {
+    if (_isSubmitting) return;
+
+    if (!_isAgreed) {
+      setState(() => _showSubmitError = true);
+      return;
+    }
+
     setState(() {
-      if (kode == 'WEEKEND20') {
-        _diskonPersen = 0.20;
-        _promoInfo = 'Diskon 20% berhasil diterapkan!';
-      } else if (kode == 'NEWYEAR') {
-        _diskonPersen = 0.50;
-        _promoInfo = 'Diskon 50% berhasil diterapkan!';
-      } else {
-        _diskonPersen = 0.0;
-        _promoInfo = null;
-      }
+      _showSubmitError = false;
+      _isSubmitting = true;
     });
+
+    try {
+      final booking = await _service.createBooking(
+        city: widget.city,
+        unit: widget.unit,
+        order: widget.order,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PilihMetodeBayarScreen(
+            totalBayar: FormatHelper.rupiah(booking.totalAmount),
+            kodeBooking: booking.bookingCode,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final int hargaUnit = widget.unit['hargaAngka'] as int;
-    final int subtotalPaket = widget.hargaPaketAngka * _jumlahPeserta;
-    final int subtotal = subtotalPaket + hargaUnit;
-    final int potongan = (subtotal * _diskonPersen).round();
-    final int totalBayar = subtotal - potongan;
-
-    final String daftarDestinasiText = widget.destinasiDipilih.isEmpty
-        ? 'Semua Destinasi Unggulan'
-        : widget.destinasiDipilih.join(', ');
+    final String destinasiText = widget.city.destinations.isEmpty
+        ? 'Semua destinasi unggulan'
+        : widget.city.destinations.map((d) => d.name).join(', ');
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // HEADER "< Ringkasan Booking" (Disamakan dengan gaya HomeScreen)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 20, 10),
-              child: InkWell(
-                onTap: () => Navigator.pop(context),
-                borderRadius: BorderRadius.circular(10),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        size: 18,
-                        color: Colors.black87,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Ringkasan Booking',
-                        style: GoogleFonts.poppins(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // KONTEN KARTU RINGKASAN
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
-                child: Column(
+      backgroundColor: const Color(0xFFFAFAFA),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFFAFAFA),
+        elevation: 0,
+        titleSpacing: 0,
+        leading: IconButton(
+          icon: const Icon(LucideIcons.chevronLeft,
+              color: Colors.black, size: 26),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Ringkasan Booking',
+          style: GoogleFonts.poppins(
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        children: [
+          // 1. Rute & Penjemputan
+          _card(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _cardTitle('Rute Perjalanan'),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // CARD 1: PAKET & TITIK JEMPUT PRIVATE TRIP
-                    _buildCardContainer(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Paket & Penjemputan Private Trip',
-                            style: GoogleFonts.poppins(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF0077CC),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      widget.jamJemput,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.black87,
-                                      ),
-                                    ),
-                                    Text(
-                                      'JEMPUT',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: const Color(0xFF0077CC),
-                                      ),
-                                    ),
-                                    Text(
-                                      widget.titikJemput,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11,
-                                        color: Colors.grey.shade700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 8),
-                                child: Column(
-                                  children: [
-                                    Text(
-                                      'Private Trip',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.black87,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    const Icon(
-                                      Icons.directions_car_outlined,
-                                      size: 20,
-                                      color: Color(0xFF0077CC),
-                                    ),
-                                    Container(
-                                      width: 72,
-                                      height: 1.5,
-                                      margin: const EdgeInsets.symmetric(
-                                          vertical: 4),
-                                      color: const Color(0xFF0077CC),
-                                    ),
-                                    Text(
-                                      _formatTanggal(_tanggalTrip),
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 10.5,
-                                        color: Colors.grey.shade700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      'Tujuan',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.black87,
-                                      ),
-                                    ),
-                                    Text(
-                                      widget.namaKota
-                                          .substring(0, 3)
-                                          .toUpperCase(),
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: const Color(0xFF0077CC),
-                                      ),
-                                    ),
-                                    Text(
-                                      widget.namaKota,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11,
-                                        color: Colors.grey.shade700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          Divider(height: 20, color: Colors.grey.shade300),
-                          Text(
-                            'Destinasi: $daftarDestinasiText',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              color: Colors.black87,
-                            ),
-                          ),
-                          if (widget.linkMaps.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              'Maps: ${widget.linkMaps}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                fontSize: 10.5,
-                                color: const Color(0xFF0077CC),
-                              ),
-                            ),
-                          ],
-                        ],
+                    Expanded(
+                      child: _cityCol(
+                        widget.order.jamJemput,
+                        'JEMPUT',
+                        widget.order.titikJemput,
                       ),
                     ),
-                    const SizedBox(height: 16),
-
-                    // CARD 2: KENDARAAN & KAPASITAS
-                    _buildCardContainer(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Kendaraan & Kapasitas',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF0077CC),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                widget.unit['nama'],
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                widget.unit['plat'],
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  color: Colors.grey.shade700,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                'Kapasitas',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEBF3FC),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: const Color(0xFF0077CC)
-                                        .withOpacity(0.25),
-                                  ),
-                                ),
-                                child: Text(
-                                  widget.unit['kursi'],
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF0077CC),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // CARD 3: DATA PEMESAN & KODE PROMO
-                    _buildCardContainer(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Data Pemesan',
-                            style: GoogleFonts.poppins(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF0077CC),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            'Nama Lengkap',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.black87,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          _buildTextField(
-                            controller: _namaController,
-                            hint: 'Masukkan nama lengkap',
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            'Nomor HP',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.black87,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          _buildTextField(
-                            controller: _hpController,
-                            hint: 'Masukkan nomor HP',
-                            keyboardType: TextInputType.phone,
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Jumlah Peserta
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Jumlah Peserta',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              Row(
-                                children: [
-                                  IconButton(
-                                    onPressed: _jumlahPeserta > 1
-                                        ? () =>
-                                            setState(() => _jumlahPeserta--)
-                                        : null,
-                                    icon: const Icon(
-                                      Icons.remove_circle_outline_rounded,
-                                      color: Color(0xFF0077CC),
-                                    ),
-                                  ),
-                                  Text(
-                                    '$_jumlahPeserta Orang',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.black87,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    onPressed: () =>
-                                        setState(() => _jumlahPeserta++),
-                                    icon: const Icon(
-                                      Icons.add_circle_outline_rounded,
-                                      color: Color(0xFF0077CC),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-
-                          // Masukkan Kode Promo
-                          Row(
-                            children: [
-                              Expanded(
-                                flex: 5,
-                                child: Text(
-                                  'Masukkan Kode Promo',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 5,
-                                child: Container(
-                                  height: 40,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFEBF3FC),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: Colors.grey.shade400,
-                                      width: 1.0,
-                                    ),
-                                  ),
-                                  child: TextField(
-                                    controller: _promoController,
-                                    onChanged: _cekKodePromo,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 11.5,
-                                      color: Colors.black87,
-                                    ),
-                                    decoration: InputDecoration(
-                                      hintText: 'Cth : WEEKEND20',
-                                      hintStyle: GoogleFonts.poppins(
-                                        fontSize: 10.5,
-                                        color: Colors.grey.shade600,
-                                      ),
-                                      border: InputBorder.none,
-                                      isDense: true,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                              vertical: 11),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (_promoInfo != null) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              _promoInfo!,
-                              style: GoogleFonts.poppins(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF16A34A),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // CARD 4: RINCIAN HARGA
-                    _buildCardContainer(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Rincian Harga',
-                            style: GoogleFonts.poppins(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF0077CC),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Paket ${widget.namaKota} ($_jumlahPeserta Orang)',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              Text(
-                                _formatRupiah(subtotalPaket),
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Unit ${widget.unit['nama']}',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              Text(
-                                _formatRupiah(hargaUnit),
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (potongan > 0) ...[
-                            const SizedBox(height: 6),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Diskon Promo',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11.5,
-                                    color: const Color(0xFF16A34A),
-                                  ),
-                                ),
-                                Text(
-                                  '- ${_formatRupiah(potongan)}',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF16A34A),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          Divider(height: 20, color: Colors.grey.shade300),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Total',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              Text(
-                                _formatRupiah(totalBayar),
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF0077CC),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // SYARAT DAN KETENTUAN (Disamakan dengan card promo #EBF3FC di HomeScreen)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEBF3FC),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: const Color(0xFF0077CC).withOpacity(0.20),
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.info_outline_rounded,
-                            size: 18,
-                            color: Color(0xFF0077CC),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Syarat dan Ketentuan Private Trip berlaku',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11.5,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // TOMBOL LANJUT KE PEMBAYARAN (Disamakan dengan tombol Cari Keberangkatan di HomeScreen)
-                    SizedBox(
-                      width: double.infinity,
-                      height: 44,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          if (_namaController.text.trim().isEmpty ||
-                              _hpController.text.trim().isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Harap isi Nama Lengkap dan Nomor HP terlebih dahulu',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const PilihMetodeBayarScreen(),
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF852D),
-                          foregroundColor: Colors.white,
-                          elevation: 2,
-                          shadowColor:
-                              const Color(0xFFFF852D).withOpacity(0.35),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          'Lanjut ke Pembayaran',
+                    Column(
+                      children: [
+                        Text(
+                          widget.city.durasiLabel,
                           style: GoogleFonts.poppins(
-                            fontSize: 12,
+                            fontSize: 11,
                             fontWeight: FontWeight.w600,
+                            color: const Color(0xFF4A5568),
                           ),
                         ),
+                        const SizedBox(height: 4),
+                        const Icon(
+                          LucideIcons.car,
+                          color: Color(0xFF3182CE),
+                          size: 20,
+                        ),
+                        Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          height: 2,
+                          width: 70,
+                          color: const Color(0xFF3182CE),
+                        ),
+                        Text(
+                          FormatHelper.tanggal(widget.order.tanggalJemput),
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            color: const Color(0xFF4A5568),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Expanded(
+                      child: _cityCol(
+                        'Tujuan',
+                        widget.city.shortCode,
+                        widget.city.cityName,
                       ),
                     ),
                   ],
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Divider(),
+                ),
+                Text(
+                  'Destinasi: $destinasiText',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11.5,
+                    color: Colors.black87,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Maps: ${widget.order.linkMaps}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: const Color(0xFF0077CC),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // 2. Kendaraan & Kapasitas
+          _card(
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _cardTitle('Kendaraan & Kapasitas'),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${widget.unit.name}\n${widget.unit.plateNumber}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Kapasitas\n${widget.unit.capacity} Kursi',
+                  textAlign: TextAlign.right,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // 3. Data Pemesan (hanya dibaca)
+          _card(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _cardTitle('Data Pemesan'),
+                const SizedBox(height: 12),
+                _infoRow('Nama Lengkap', widget.order.namaPemesan),
+                _infoRow('Nomor HP', widget.order.noHp),
+                _infoRow(
+                  'Jumlah Penumpang',
+                  '${widget.order.jumlahPenumpang} Orang',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // 4. Rincian Harga
+          _card(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _cardTitle('Rincian Harga'),
+                const SizedBox(height: 12),
+                _priceRow(
+                  'Paket ${widget.city.cityName}',
+                  FormatHelper.rupiah(_hargaPaket),
+                ),
+                if (_tambahanUnit > 0)
+                  _priceRow(
+                    'Tambahan unit ${widget.unit.name}',
+                    FormatHelper.rupiah(_tambahanUnit),
+                  ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6),
+                  child: Divider(),
+                ),
+                _priceRow(
+                  'Total',
+                  FormatHelper.rupiah(_totalHarga),
+                  isBold: true,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // 5. Syarat & Ketentuan Privat Trip
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: Colors.redAccent),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.info,
+                      size: 16,
+                      color: Color(0xFF0077CC),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Syarat dan Ketentuan Privat Trip',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _syaratText,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10.5,
+                    color: Colors.black87,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          CheckboxListTile(
+            title: Text(
+              'Saya telah membaca dan menyetujui syarat & Ketentuan yang berlaku',
+              style: GoogleFonts.poppins(fontSize: 11, color: Colors.black87),
+            ),
+            value: _isAgreed,
+            onChanged: (val) => setState(() {
+              _isAgreed = val ?? false;
+              if (_isAgreed) _showSubmitError = false;
+            }),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            activeColor: const Color(0xFFFF8A3D),
+          ),
+          const SizedBox(height: 12),
+
+          // 6. Banner error & tombol lanjut
+          if (_showSubmitError) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDE8E8),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0xFFF87171), width: 1.2),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.08),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    LucideIcons.info,
+                    color: Color(0xFFDC2626),
+                    size: 28,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Data pemesanan belum lengkap',
+                          style: GoogleFonts.poppins(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFFDC2626),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Centang persetujuan syarat & ketentuan terlebih dahulu.',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: const Color(0xFFDC2626),
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          SizedBox(
+            height: 52,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _isAgreed
+                    ? const Color(0xFFFF8A3D)
+                    : const Color(0xFFD1D5DB),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              onPressed: _isSubmitting ? null : _handleLanjut,
+              child: _isSubmitting
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Lanjut Ke Pembayaran',
+                          style: GoogleFonts.poppins(
+                            color: _isAgreed
+                                ? Colors.white
+                                : const Color(0xFF4A5568),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          LucideIcons.arrowRight,
+                          size: 20,
+                          color: _isAgreed
+                              ? Colors.white
+                              : const Color(0xFF4A5568),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(Widget child) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: child,
+      );
+
+  Widget _cardTitle(String text) => Text(
+        text,
+        style: GoogleFonts.poppins(
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+          color: Colors.grey,
+        ),
+      );
+
+  Widget _cityCol(String top, String code, String bottom) => Column(
+        children: [
+          Text(
+            top,
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+          ),
+          Text(
+            code,
+            style: GoogleFonts.poppins(
+              color: const Color(0xFF0077CC),
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+          ),
+          Text(
+            bottom,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              color: const Color(0xFF4A5568),
+            ),
+          ),
+        ],
+      );
+
+  Widget _infoRow(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 12.5,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.right,
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
                 ),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
+      );
 
-  Widget _buildCardContainer({required Widget child}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey.shade400, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: child,
-    );
-  }
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String hint,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEBF3FC),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade400, width: 1.0),
-      ),
-      child: TextField(
-        controller: controller,
-        keyboardType: keyboardType,
-        style: GoogleFonts.poppins(
-          fontSize: 11.5,
-          color: Colors.black87,
+  Widget _priceRow(
+    String label,
+    String value, {
+    bool isBold = false,
+    Color? valueColor,
+  }) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontSize: isBold ? 13.5 : 12.5,
+                  fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              value,
+              style: GoogleFonts.poppins(
+                fontSize: isBold ? 13.5 : 12.5,
+                fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+                color: valueColor ?? Colors.black87,
+              ),
+            ),
+          ],
         ),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: GoogleFonts.poppins(
-            fontSize: 11.5,
-            color: Colors.grey.shade600,
-          ),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 10),
-        ),
-      ),
-    );
-  }
+      );
 }

@@ -8,10 +8,12 @@ import 'status_pembayaran_screen.dart';
 class DetailPembayaranScreen extends StatefulWidget {
   final String metode;
   final String totalBayar;
+  final String? kodeBooking;
   const DetailPembayaranScreen({
     super.key,
     required this.metode,
     this.totalBayar = 'Rp 455.000',
+    this.kodeBooking,
   });
 
   @override
@@ -82,7 +84,11 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const StatusPembayaranScreen()),
+      MaterialPageRoute(
+        builder: (_) => StatusPembayaranScreen(
+          kodeBooking: widget.kodeBooking ?? 'JNT-R0TE23',
+        ),
+      ),
     );
   }
 

@@ -5,7 +5,12 @@ import 'detail_pembayaran_screen.dart';
 
 class PilihMetodeBayarScreen extends StatefulWidget {
   final String totalBayar;
-  const PilihMetodeBayarScreen({super.key, this.totalBayar = 'Rp 455.000'});
+  final String? kodeBooking;
+  const PilihMetodeBayarScreen({
+    super.key,
+    this.totalBayar = 'Rp 455.000',
+    this.kodeBooking,
+  });
 
   @override
   State<PilihMetodeBayarScreen> createState() => _PilihMetodeBayarScreenState();
@@ -26,6 +31,7 @@ class _PilihMetodeBayarScreenState extends State<PilihMetodeBayarScreen> {
         builder: (_) => DetailPembayaranScreen(
           metode: _selectedMetode!,
           totalBayar: widget.totalBayar,
+          kodeBooking: widget.kodeBooking,
         ),
       ),
     );
