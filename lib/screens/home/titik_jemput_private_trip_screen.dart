@@ -74,8 +74,10 @@ class _TitikJemputPrivateTripScreenState
     // Isi otomatis nama & HP bila data user tersedia
     final user = context.read<AuthProvider>().user;
     if (user != null) {
-      _namaController.text = user.name;
-      _hpController.text = (user.phone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+      _namaController.text = (user['name'] ?? '').toString();
+      _hpController.text = (user['phone'] ?? '')
+          .toString()
+          .replaceAll(RegExp(r'[^0-9]'), '');
     }
 
     _namaController.addListener(_onChanged);
