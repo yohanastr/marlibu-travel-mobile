@@ -9,7 +9,7 @@ class ApiConfig {
   static const bool useRealDevice = true;
 
   // IP Wi-Fi laptop berdasarkan hasil ipconfig.
-  static const String lanHost = '10.143.49.66';
+  static const String lanHost = 'localhost';
 
   static String get baseUrl {
     // Flutter Web

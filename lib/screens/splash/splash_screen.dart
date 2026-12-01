@@ -26,10 +26,14 @@ class _SplashScreenState extends State<SplashScreen>
       if (!mounted) return;
 
       // Sudah punya token -> langsung ke beranda, jika tidak -> daftar
-      final loggedIn = await context.read<AuthProvider>().hasToken();
+      final auth = context.read<AuthProvider>();
+      await auth.loadSession();
       if (!mounted) return;
 
-      Navigator.pushReplacementNamed(context, loggedIn ? '/main' : '/register');
+      Navigator.pushReplacementNamed(
+        context,
+        auth.isLoggedIn ? '/main' : '/register',
+      );
     });
   }
 
@@ -58,7 +62,7 @@ class _SplashScreenState extends State<SplashScreen>
             const carWidth = 75.0;
             const carHeight = 70.0;
 
-            final carStart = -20.0;
+            const carStart = -20.0;
             final carEnd = buttonWidth - carWidth + 5;
 
             return Stack(
