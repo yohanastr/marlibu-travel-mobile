@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'notifikasi_screen.dart';
@@ -39,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 90)),
     );
+
     if (picked != null) {
       setState(() => _tanggalBerangkat = picked);
     }
@@ -59,14 +61,14 @@ class _HomeScreenState extends State<HomeScreen> {
       'November',
       'Desember',
     ];
+
     final hari = date.day.toString().padLeft(2, '0');
     return '$hari ${bulan[date.month - 1]} ${date.year}';
   }
 
   @override
   Widget build(BuildContext context) {
-    // Catatan: bottomNavigationBar sengaja TIDAK dipasang di sini.
-    // Navbar sudah ditangani oleh MainNavigation (main_navigation.dart).
+    // Navbar ditangani oleh MainNavigation.
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: Colors.white,
@@ -77,14 +79,26 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 1. HEADER ATAS (Logo Marlibu dari Assets di Kiri + Lonceng & Menu di Kanan)
+              // 1. HEADER ATAS
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Image.asset(
-                    'assets/images/marlibu_logo.png',
-                    height: 60,
-                    fit: BoxFit.contain,
+                  // LOGO DENGAN SHADING
+                  Container(
+                    decoration: BoxDecoration(
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.12),
+                          blurRadius: 15,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Image.asset(
+                      'assets/images/marlibu_logo.png',
+                      height: 60,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                   Row(
                     children: [
@@ -116,6 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
+
               const SizedBox(height: 16),
 
               // 2. CARD TUJUAN KEBERANGKATAN
@@ -124,12 +139,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.grey.shade400, width: 1.0),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
-                      blurRadius: 15,
-                      offset: const Offset(0, 5),
+                      color: Colors.black.withOpacity(0.12),
+                      blurRadius: 20,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
@@ -169,9 +183,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                       ],
                     ),
+
                     const SizedBox(height: 10),
 
-                    // Label & Dropdown Keberangkatan
+                    // LABEL KEBERANGKATAN
                     Text(
                       'Keberangkatan',
                       style: GoogleFonts.poppins(
@@ -181,14 +196,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
+
                     _buildDropdownKota(
                       hint: 'Pilih kota keberangkatan',
                       value: _kotaAsal,
                       onChanged: (val) => setState(() => _kotaAsal = val),
                     ),
+
                     const SizedBox(height: 10),
 
-                    // Label & Dropdown Kedatangan
+                    // LABEL KEDATANGAN
                     Text(
                       'Kedatangan',
                       style: GoogleFonts.poppins(
@@ -198,14 +215,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
+
                     _buildDropdownKota(
                       hint: 'Pilih Kota Tujuan',
                       value: _kotaTujuan,
-                      onChanged: (val) => setState(() => _kotaTujuan = val),
+                      onChanged: (val) => setState(() => _kotaTujuan = val,
+                      ),
                     ),
+
                     const SizedBox(height: 10),
 
-                    // Label & Picker Tanggal Keberangkatan
+                    // LABEL TANGGAL KEBERANGKATAN
                     Text(
                       'Tanggal Keberangkatan',
                       style: GoogleFonts.poppins(
@@ -215,6 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
+
                     InkWell(
                       onTap: _pilihTanggal,
                       borderRadius: BorderRadius.circular(10),
@@ -252,9 +273,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
+
                     const SizedBox(height: 16),
 
-                    // Tombol Oranye "Cari Keberangkatan"
+                    // TOMBOL CARI KEBERANGKATAN
                     Center(
                       child: SizedBox(
                         width: 200,
@@ -292,21 +314,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
+
               const SizedBox(height: 18),
 
-              // 3. BANNER PROMO (Promo Weekend! & Promo Tahun Baru!)
+              // 3. BANNER PROMO
               _buildPromoCard(
                 title: 'Promo Weekend!',
                 subtitle: 'Diskon 20% semua rute · Kode: WEEKEND20',
               ),
+
               const SizedBox(height: 12),
+
               _buildPromoCard(
                 title: 'Promo Tahun Baru!',
                 subtitle: 'Diskon 50% semua rute · Kode: NEWYEAR',
               ),
+
               const SizedBox(height: 18),
 
-              // 4. SECTION LAYANAN (Private Trip & AI Assistant)
+              // 4. SECTION LAYANAN
               Text(
                 'Layanan',
                 style: GoogleFonts.poppins(
@@ -315,7 +341,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: Colors.black87,
                 ),
               ),
+
               const SizedBox(height: 10),
+
               Row(
                 children: [
                   Expanded(
@@ -349,6 +377,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
+
               const SizedBox(height: 12),
             ],
           ),
@@ -357,6 +386,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // DROPDOWN KOTA
   Widget _buildDropdownKota({
     required String hint,
     required String? value,
@@ -368,7 +398,10 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFFEBF3FC),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade400, width: 1.0),
+        border: Border.all(
+          color: Colors.grey.shade400,
+          width: 1.0,
+        ),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
@@ -406,22 +439,22 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildPromoCard({required String title, required String subtitle}) {
+  // CARD PROMO
+  Widget _buildPromoCard({
+    required String title,
+    required String subtitle,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: const Color(0xFFEBF3FC),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: const Color(0xFF0077CC).withOpacity(0.20),
-          width: 1.0,
-        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.10),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -449,6 +482,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // CARD LAYANAN
   Widget _buildLayananCard({
     required IconData icon,
     required String title,
@@ -462,18 +496,21 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.grey.shade400, width: 1.0),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              color: Colors.black.withOpacity(0.10),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
         child: Column(
           children: [
-            Icon(icon, color: const Color(0xFFFF852D), size: 36),
+            Icon(
+              icon,
+              color: const Color(0xFFFF852D),
+              size: 36,
+            ),
             const SizedBox(height: 6),
             Text(
               title,
@@ -489,7 +526,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // SUBMENU DRAWER BIRU KANAN ATAS (Terhubung ke Halaman Profile & LogoutScreen)
+  // SUBMENU DRAWER
   Widget _buildSubmenuDrawer() {
     final List<String> menuItems = [
       'Pengaturan',
@@ -542,6 +579,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           );
                           break;
+
                         case 'Pusat Bantuan':
                           Navigator.push(
                             context,
@@ -550,6 +588,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           );
                           break;
+
                         case 'Tentang Kami':
                           Navigator.push(
                             context,
@@ -558,6 +597,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           );
                           break;
+
                         case 'Ajukan Refund':
                           Navigator.push(
                             context,
@@ -566,6 +606,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           );
                           break;
+
                         case 'Logout':
                           Navigator.push(
                             context,

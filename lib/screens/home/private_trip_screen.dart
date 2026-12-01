@@ -1,52 +1,56 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'pilih_unit_screen.dart';
 
-typedef PaketWisataItem = Map<String, dynamic>;
+import '../../models/private_trip_model.dart';
+import '../../services/private_trip_service.dart';
+import '../../utils/format_helper.dart';
+import 'titik_jemput_private_trip_screen.dart';
 
+// ============================================================================
+// DEKORASI CARD
+// ============================================================================
+BoxDecoration _cardDecoration() {
+  return BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(20),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withOpacity(0.06),
+        spreadRadius: 2,
+        blurRadius: 15,
+        offset: const Offset(0, 5),
+      ),
+    ],
+  );
+}
+
+// ============================================================================
+// LAYAR 1: DAFTAR KOTA PRIVATE TRIP
+// ============================================================================
 class PrivateTripScreen extends StatefulWidget {
   const PrivateTripScreen({super.key});
 
   @override
-  State<PrivateTripScreen> createState() => _PrivateTripScreenState();
+  State<PrivateTripScreen> createState() =>
+      _PrivateTripScreenState();
 }
 
 class _PrivateTripScreenState extends State<PrivateTripScreen> {
-  final TextEditingController _searchController = TextEditingController();
-  String _searchQuery = '';
+  final TextEditingController _searchController =
+      TextEditingController();
 
-  final List<PaketWisataItem> _paketWisata = [
-    {
-      'judul': 'YOGYAKARTA',
-      'namaKota': 'Yogyakarta',
-      'harga': 'Rp. 1.200.000',
-      'satuan': '/org',
-      'imageUrl':
-          'https://images.unsplash.com/photo-1584810359583-96fc3448beaa?auto=format&fit=crop&w=800&q=80',
-      'destinasi': ['Borobudur', 'Malioboro', 'Prambanan', 'Kraton'],
-      'fasilitas': ['Transport', 'Hotel', 'Makan 2 kali', 'Guide'],
-    },
-    {
-      'judul': 'BALI',
-      'namaKota': 'Bali',
-      'harga': 'Rp. 2.800.000',
-      'satuan': '/org',
-      'imageUrl':
-          'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80',
-      'destinasi': ['Pantai Kuta', 'Uluwatu', 'Tanah Lot', 'Bedugul'],
-      'fasilitas': ['Transport', 'Hotel', 'Makan 2 kali', 'Guide'],
-    },
-    {
-      'judul': 'BROMO',
-      'namaKota': 'Bromo',
-      'harga': 'Rp. 450.000',
-      'satuan': '/org',
-      'imageUrl':
-          'https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&w=800&q=80',
-      'destinasi': ['Penanjakan 1', 'Kawah Bromo', 'Pasir Berbisik', 'Savana'],
-      'fasilitas': ['Transport', 'Jeep 4x4', 'Makan 1 kali', 'Guide'],
-    },
-  ];
+  final PrivateTripService _service = PrivateTripService();
+
+  String _searchQuery = '';
+  bool _isLoading = true;
+  String? _errorMessage;
+  List<PrivateTripCity> _cities = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCities();
+  }
 
   @override
   void dispose() {
@@ -54,28 +58,63 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
     super.dispose();
   }
 
+  Future<void> _loadCities() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final cities = await _service.getCities();
+
+      if (!mounted) return;
+
+      setState(() {
+        _cities = cities;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final List<PaketWisataItem> filteredPaket = _paketWisata.where((item) {
-      final judul = item['judul'].toString().toLowerCase();
-      return judul.contains(_searchQuery.toLowerCase());
+    final filtered = _cities.where((city) {
+      return city.cityName
+          .toLowerCase()
+          .contains(_searchQuery.toLowerCase());
     }).toList();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFFAFAFA),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header "< Privat Trip" (Disamakan dengan gaya HomeScreen)
+            // ==========================================================
+            // HEADER PRIVATE TRIP
+            // ==========================================================
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 20, 10),
+              padding: const EdgeInsets.fromLTRB(
+                14,
+                10,
+                20,
+                6,
+              ),
               child: InkWell(
                 onTap: () => Navigator.pop(context),
                 borderRadius: BorderRadius.circular(10),
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -99,52 +138,88 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
               ),
             ),
 
-            // Search Bar (Disamakan dengan input #EBF3FC + border grey.shade400 di HomeScreen)
+            // ==========================================================
+            // SEARCH BAR
+            // ==========================================================
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+              ),
               child: Container(
-                height: 40,
+                height: 42,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: const Color(0xFFEBF3FC),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.grey.shade400, width: 1.0),
+                  border: Border.all(
+                    color: const Color(0xFF0077CC)
+                        .withOpacity(0.18),
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0077CC)
+                          .withOpacity(0.10),
+                      blurRadius: 10,
+                      spreadRadius: 1,
+                      offset: const Offset(0, 3),
+                    ),
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.035),
+                      blurRadius: 5,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: TextField(
                   controller: _searchController,
-                  onChanged: (val) => setState(() => _searchQuery = val),
+                  textAlignVertical: TextAlignVertical.center,
+                  onChanged: (val) {
+                    setState(() => _searchQuery = val);
+                  },
                   style: GoogleFonts.poppins(
                     fontSize: 11.5,
                     color: Colors.black87,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Cari destinasi wisata...',
+                    hintText: 'Cari kota wisata...',
                     hintStyle: GoogleFonts.poppins(
                       fontSize: 11.5,
-                      color: Colors.grey.shade600,
+                      color: const Color(0xFF718096),
+                      fontWeight: FontWeight.w400,
                     ),
-                    prefixIcon: Icon(
-                      Icons.search_rounded,
-                      size: 18,
-                      color: Colors.grey.shade700,
+                    prefixIcon: const Padding(
+                      padding: EdgeInsets.only(left: 12, right: 6),
+                      child: Icon(
+                        Icons.search_rounded,
+                        size: 18,
+                        color: Color(0xFF4A5568),
+                      ),
+                    ),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 34,
+                      minHeight: 34,
                     ),
                     border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.only(
+                      bottom: 3,
+                      right: 12,
+                    ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
 
-            // Daftar Kartu Destinasi (YOGYAKARTA, BALI, BROMO)
+            const SizedBox(height: 12),
+
+            // ==========================================================
+            // BODY
+            // ==========================================================
             Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                itemCount: filteredPaket.length,
-                itemBuilder: (context, index) {
-                  final paket = filteredPaket[index];
-                  return _buildDestinasiCard(context, paket);
-                },
-              ),
+              child: _buildBody(filtered),
             ),
           ],
         ),
@@ -152,15 +227,102 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
     );
   }
 
-  Widget _buildDestinasiCard(
-    BuildContext context,
-    PaketWisataItem paket,
-  ) {
+  Widget _buildBody(List<PrivateTripCity> filtered) {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFF0077CC),
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.wifi_off_rounded,
+                size: 48,
+                color: Colors.grey.shade600,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _errorMessage!,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 11.5,
+                  color: Colors.grey.shade700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _loadCities,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0077CC),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  'Coba Lagi',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (filtered.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _loadCities,
+        color: const Color(0xFF0077CC),
+        child: ListView(
+          children: [
+            const SizedBox(height: 120),
+            Center(
+              child: Text(
+                _cities.isEmpty
+                    ? 'Belum ada kota privat trip yang tersedia.'
+                    : 'Kota tidak ditemukan.',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadCities,
+      color: const Color(0xFF0077CC),
+      child: ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: filtered.length,
+        itemBuilder: (context, index) {
+          return _buildCityCard(filtered[index]);
+        },
+      ),
+    );
+  }
+
+  Widget _buildCityCard(PrivateTripCity city) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          paket['judul'],
+          city.cityName.toUpperCase(),
           style: GoogleFonts.poppins(
             fontSize: 13.5,
             fontWeight: FontWeight.bold,
@@ -173,81 +335,58 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => DetailPrivateTripScreen(paket: paket),
+                builder: (_) =>
+                    DetailPrivateTripScreen(city: city),
               ),
             );
           },
           child: Container(
             margin: const EdgeInsets.only(bottom: 18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.grey.shade400, width: 1.0),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
-                  blurRadius: 15,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
+            decoration: _cardDecoration(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Gambar Wisata
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(17),
+                    top: Radius.circular(20),
                   ),
-                  child: Image.network(
-                    paket['imageUrl'],
-                    height: 120,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      height: 120,
-                      color: const Color(0xFFEBF3FC),
-                      child: const Center(
-                        child: Icon(
-                          Icons.landscape_rounded,
-                          size: 40,
-                          color: Color(0xFF0077CC),
-                        ),
-                      ),
-                    ),
-                  ),
+                  child: _cityImage(city.imageUrl, 120),
                 ),
-
-                // Bagian Bawah Kartu (Harga & Tombol Detail ->)
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment:
+                        MainAxisAlignment.spaceBetween,
                     children: [
-                      RichText(
-                        text: TextSpan(
-                          children: [
-                            TextSpan(
-                              text: paket['harga'],
-                              style: GoogleFonts.poppins(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black87,
+                      Expanded(
+                        child: RichText(
+                          text: TextSpan(
+                            children: [
+                              TextSpan(
+                                text: FormatHelper.rupiah(
+                                  city.price,
+                                ),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
                               ),
-                            ),
-                            TextSpan(
-                              text: paket['satuan'],
-                              style: GoogleFonts.poppins(
-                                fontSize: 10.5,
-                                color: Colors.grey.shade700,
+                              TextSpan(
+                                text: '/paket · ${city.durasiLabel}',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10.5,
+                                  color: Colors.grey.shade700,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -290,49 +429,83 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
 }
 
 // ============================================================================
-// LAYAR 2: DETAIL PRIVATE TRIP (Disamakan dengan Style & Warna HomeScreen)
+// GAMBAR KOTA
 // ============================================================================
-class DetailPrivateTripScreen extends StatefulWidget {
-  final PaketWisataItem paket;
+Widget _cityImage(String? url, double height) {
+  final placeholder = Container(
+    height: height,
+    width: double.infinity,
+    color: const Color(0xFFEBF3FC),
+    child: const Center(
+      child: Icon(
+        Icons.landscape_rounded,
+        size: 40,
+        color: Color(0xFF0077CC),
+      ),
+    ),
+  );
 
-  const DetailPrivateTripScreen({super.key, required this.paket});
+  if (url == null || url.isEmpty) return placeholder;
 
-  @override
-  State<DetailPrivateTripScreen> createState() =>
-      _DetailPrivateTripScreenState();
+  return Image.network(
+    url,
+    height: height,
+    width: double.infinity,
+    fit: BoxFit.cover,
+    errorBuilder: (context, error, stackTrace) =>
+        placeholder,
+  );
 }
 
-class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
-  final Set<String> _destinasiDipilih = {};
+// ============================================================================
+// LAYAR 2: DETAIL KOTA
+// ============================================================================
+class DetailPrivateTripScreen extends StatelessWidget {
+  final PrivateTripCity city;
+
+  const DetailPrivateTripScreen({
+    super.key,
+    required this.city,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final List<String> destinasiList =
-        List<String>.from(widget.paket['destinasi']);
-    final List<String> fasilitasList =
-        List<String>.from(widget.paket['fasilitas']);
+    final facilities = city.facilities.isEmpty
+        ? const ['Transportasi', 'Driver']
+        : city.facilities;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFFAFAFA),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Gambar Hero Header + Nama Kota + Tombol Back
+            // HERO IMAGE
             Stack(
               children: [
-                Image.network(
-                  widget.paket['imageUrl'],
-                  height: 210,
+                SizedBox(
+                  height: 150,
                   width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    height: 210,
-                    color: const Color(0xFF0077CC),
-                  ),
+                  child: city.imageUrl == null ||
+                          city.imageUrl!.isEmpty
+                      ? Container(
+                          color: const Color(0xFF0077CC),
+                        )
+                      : Image.network(
+                          city.imageUrl!,
+                          height: 150,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder:
+                              (context, error, stackTrace) {
+                            return Container(
+                              color: const Color(0xFF0077CC),
+                            );
+                          },
+                        ),
                 ),
                 Container(
-                  height: 210,
+                  height: 150,
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
@@ -349,7 +522,8 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                   top: 38,
                   left: 16,
                   child: CircleAvatar(
-                    backgroundColor: Colors.white.withOpacity(0.9),
+                    backgroundColor:
+                        Colors.white.withOpacity(0.9),
                     radius: 18,
                     child: IconButton(
                       padding: EdgeInsets.zero,
@@ -358,15 +532,16 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                         size: 16,
                         color: Colors.black87,
                       ),
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () =>
+                          Navigator.pop(context),
                     ),
                   ),
                 ),
                 Positioned(
-                  bottom: 14,
+                  bottom: 12,
                   left: 20,
                   child: Text(
-                    widget.paket['namaKota'],
+                    city.cityName,
                     style: GoogleFonts.poppins(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -382,136 +557,149 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Card 1: Destinasi wisata (Grid 2x2 Bisa Diklik)
+                  // ESTIMASI DURASI
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: Colors.grey.shade400,
-                        width: 1.0,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
-                          blurRadius: 15,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    padding: const EdgeInsets.all(14),
+                    decoration: _cardDecoration(),
+                    child: Row(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Destinasi Wisata',
-                              style: GoogleFonts.poppins(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.bold,
-                                color: const Color(0xFF0077CC),
-                              ),
-                            ),
-                            if (_destinasiDipilih.isNotEmpty)
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 20,
+                          color: Color(0xFF0077CC),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
                               Text(
-                                '${_destinasiDipilih.length} dipilih',
+                                'Estimasi Durasi: ${city.durasiLabel}',
                                 style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFFFF852D),
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF0077CC),
                                 ),
                               ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: destinasiList.length,
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 10,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 3.1,
-                          ),
-                          itemBuilder: (context, index) {
-                            final namaTempat = destinasiList[index];
-                            final isSelected =
-                                _destinasiDipilih.contains(namaTempat);
-
-                            return Material(
-                              color: isSelected
-                                  ? const Color(0xFFFF852D)
-                                  : const Color(0xFF0077CC),
-                              borderRadius: BorderRadius.circular(10),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(10),
-                                onTap: () {
-                                  setState(() {
-                                    if (isSelected) {
-                                      _destinasiDipilih.remove(namaTempat);
-                                    } else {
-                                      _destinasiDipilih.add(namaTempat);
-                                    }
-                                  });
-                                },
-                                child: Center(
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      if (isSelected) ...[
-                                        const Icon(
-                                          Icons.check_circle,
-                                          size: 14,
-                                          color: Colors.white,
-                                        ),
-                                        const SizedBox(width: 4),
-                                      ],
-                                      Text(
-                                        namaTempat,
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ],
+                              if (city.isMultiDay) ...[
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Belum termasuk hotel/penginapan selama ${city.nights} malam.',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    color: Colors.grey.shade700,
                                   ),
                                 ),
-                              ),
-                            );
-                          },
+                              ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
+
                   const SizedBox(height: 16),
 
-                  // Card 2: SUDAH TERMASUK (Checklist Fasilitas)
+                  // DESTINASI WISATA
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEBF3FC),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: const Color(0xFF0077CC).withOpacity(0.20),
-                        width: 1.0,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+                    decoration: _cardDecoration(),
+                    child: Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Destinasi Wisata',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF0077CC),
+                          ),
                         ),
+                        const SizedBox(height: 12),
+                        if (city.destinations.isEmpty)
+                          Text(
+                            'Destinasi belum ditentukan.',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11.5,
+                              color: Colors.grey.shade600,
+                            ),
+                          )
+                        else
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics:
+                                const NeverScrollableScrollPhysics(),
+                            itemCount: city.destinations.length,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 10,
+                              crossAxisSpacing: 12,
+                              childAspectRatio: 3.1,
+                            ),
+                            itemBuilder: (context, index) {
+                              final destinasi =
+                                  city.destinations[index];
+
+                              return Container(
+                                padding:
+                                    const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0077CC),
+                                  borderRadius:
+                                      BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.place_outlined,
+                                      size: 14,
+                                      color: Colors.white,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        destinasi.name,
+                                        maxLines: 1,
+                                        overflow:
+                                            TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11.5,
+                                          fontWeight:
+                                              FontWeight.w600,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
                       ],
                     ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // SUDAH TERMASUK
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: _cardDecoration(),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Sudah Termasuk',
@@ -521,10 +709,14 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                             color: const Color(0xFF0077CC),
                           ),
                         ),
-                        const Divider(height: 18, color: Colors.black12),
-                        ...fasilitasList.map((fasilitas) {
+                        const Divider(
+                          height: 18,
+                          color: Colors.black12,
+                        ),
+                        ...facilities.map((fasilitas) {
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
+                            padding:
+                                const EdgeInsets.only(bottom: 8),
                             child: Row(
                               children: [
                                 const Icon(
@@ -533,11 +725,13 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                                   color: Color(0xFF0077CC),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
-                                  fasilitas,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11.5,
-                                    color: Colors.black87,
+                                Expanded(
+                                  child: Text(
+                                    fasilitas,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11.5,
+                                      color: Colors.black87,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -547,9 +741,10 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                       ],
                     ),
                   ),
+
                   const SizedBox(height: 20),
 
-                  // Harga Rata Kanan + Garis Bawah Tipis
+                  // HARGA & LABEL HARGA PER PAKET DI BAWAHNYA
                   Align(
                     alignment: Alignment.centerRight,
                     child: Column(
@@ -566,7 +761,7 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                             ),
                           ),
                           child: Text(
-                            widget.paket['harga'],
+                            FormatHelper.rupiah(city.price),
                             style: GoogleFonts.poppins(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -574,74 +769,61 @@ class _DetailPrivateTripScreenState extends State<DetailPrivateTripScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 4),
                         Text(
-                          'Harga per orang',
+                          'Harga per paket',
                           style: GoogleFonts.poppins(
-                            fontSize: 10.5,
-                            color: Colors.grey.shade700,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.grey.shade600,
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Tombol Oranye "Pilih Unit Kendaraan ->" (Disamakan dengan tombol Cari Keberangkatan di HomeScreen)
-                  SizedBox(
-                    width: double.infinity,
-                    height: 44,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        final int hargaAngka = int.tryParse(
-                              widget.paket['harga']
-                                  .toString()
-                                  .replaceAll(RegExp(r'[^0-9]'), ''),
-                            ) ??
-                            1200000;
-
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => PilihUnitScreen(
-                              namaKota: widget.paket['namaKota'],
-                              hargaPaketText: widget.paket['harga'],
-                              hargaPaketAngka: hargaAngka,
-                              destinasiDipilih: _destinasiDipilih.toList(),
-                            ),
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF852D),
-                        foregroundColor: Colors.white,
-                        elevation: 2,
-                        shadowColor:
-                            const Color(0xFFFF852D).withOpacity(0.35),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Pilih Unit Kendaraan',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(Icons.arrow_forward_rounded, size: 18),
-                        ],
-                      ),
                     ),
                   ),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+
+      // TOMBOL SEDIKIT TERANGKAT DARI TEPI BAWAH
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        TitikJemputPrivateTripScreen(
+                      city: city,
+                    ),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFF8A3D),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: Text(
+                'Lanjut ke Data Pemesanan',
+                style: GoogleFonts.poppins(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
