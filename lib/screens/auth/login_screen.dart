@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -135,19 +134,32 @@ class _LoginScreenState extends State<LoginScreen> {
   // LOGIN GOOGLE
 
   Future<void> _handleGoogleSignIn() async {
-    if (widget.onGoogleSignIn == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Google Sign-In belum dihubungkan.'),
-        ),
-      );
-      return;
-    }
-
+    FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
 
     try {
-      await widget.onGoogleSignIn!();
+      if (widget.onGoogleSignIn != null) {
+        await widget.onGoogleSignIn!();
+      } else {
+        final auth = context.read<AuthProvider>();
+        final ok = await auth.loginWithGoogle();
+
+        if (!mounted) return;
+
+        if (ok) {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            '/main',
+            (route) => false,
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(auth.errorMessage ?? 'Login Google gagal'),
+            ),
+          );
+        }
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -187,8 +199,19 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        SizedBox(
+        // Shadow lembut di sekitar kolom input
+        Container(
           height: 40,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
           child: TextField(
             controller: controller,
             focusNode: focusNode,
@@ -242,9 +265,7 @@ class _LoginScreenState extends State<LoginScreen> {
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(
-                  color: hasError
-                      ? AppColors.error
-                      : Colors.grey.shade400,
+                  color: hasError ? AppColors.error : Colors.grey.shade400,
                   width: 1.0,
                 ),
               ),
@@ -265,9 +286,19 @@ class _LoginScreenState extends State<LoginScreen> {
   // TOMBOL GOOGLE
 
   Widget _googleButton() {
-    return SizedBox(
+    return Container(
       width: double.infinity,
       height: 40,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: OutlinedButton(
         onPressed: _isLoading ? null : _handleGoogleSignIn,
         style: OutlinedButton.styleFrom(
@@ -401,14 +432,14 @@ class _LoginScreenState extends State<LoginScreen> {
                             color: lightBlue,
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(
-                              color: primaryBlue.withOpacity(0.20),
+                              color: primaryBlue.withValues(alpha: 0.20),
                               width: 1.0,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
+                                color: Colors.black.withValues(alpha: 0.12),
+                                blurRadius: 18,
+                                offset: const Offset(0, 6),
                               ),
                             ],
                           ),
@@ -444,8 +475,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 focusNode: _passwordFocusNode,
                                 textInputAction: TextInputAction.done,
                                 onChanged: (value) {
-                                  if (value.isNotEmpty &&
-                                      _passwordHasError) {
+                                  if (value.isNotEmpty && _passwordHasError) {
                                     setState(
                                       () => _passwordHasError = false,
                                     );
@@ -498,19 +528,18 @@ class _LoginScreenState extends State<LoginScreen> {
                                 width: double.infinity,
                                 height: 40,
                                 child: ElevatedButton(
-                                  onPressed:
-                                      _isLoading ? null : _handleLogin,
+                                  onPressed: _isLoading ? null : _handleLogin,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: orange,
                                     foregroundColor: Colors.white,
                                     disabledBackgroundColor:
-                                        orange.withOpacity(0.6),
-                                    elevation: 2,
-                                    shadowColor: orange.withOpacity(0.35),
+                                        orange.withValues(alpha: 0.6),
+                                    elevation: 4,
+                                    shadowColor:
+                                        orange.withValues(alpha: 0.45),
                                     padding: EdgeInsets.zero,
                                     shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                          BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
                                   child: _isLoading

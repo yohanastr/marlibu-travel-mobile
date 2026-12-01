@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../services/refund_service.dart';
 
 class DetailRefundScreen extends StatefulWidget {
   final String kodeBooking;
@@ -28,6 +29,7 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
   late final TextEditingController _telpCtrl;
   late final TextEditingController _ketCtrl;
   final _rekeningCtrl = TextEditingController();
+  final _refundService = RefundService();
 
   late final AnimationController _animController;
   late final Animation<double> _circleScale;
@@ -35,6 +37,7 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
 
   String? _alasan;
   String? _metode;
+  bool _isLoading = false;
   bool _isSubmitted = false;
 
   final _listAlasan = [
@@ -92,11 +95,14 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
     super.dispose();
   }
 
-  void _handleSubmit() {
+  Future<void> _handleSubmit() async {
+    FocusScope.of(context).unfocus();
+
     if (!_isTelpValid && _telpCtrl.text.trim().isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Nomor telepon hanya boleh berisi angka.', style: GoogleFonts.poppins(fontSize: 12)),
+          content: Text('Nomor telepon hanya boleh berisi angka.',
+              style: GoogleFonts.poppins(fontSize: 12)),
           backgroundColor: Colors.red.shade600,
           behavior: SnackBarBehavior.floating,
         ),
@@ -106,11 +112,13 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
 
     if (_kodeCtrl.text.trim().isEmpty ||
         _telpCtrl.text.trim().isEmpty ||
+        _alasan == null ||
         _metode == null ||
         _rekeningCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Harap lengkapi semua data dan nomor rekening tujuan.', style: GoogleFonts.poppins(fontSize: 12)),
+          content: Text('Harap lengkapi semua data dan nomor rekening tujuan.',
+              style: GoogleFonts.poppins(fontSize: 12)),
           backgroundColor: Colors.red.shade600,
           behavior: SnackBarBehavior.floating,
         ),
@@ -118,8 +126,40 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
       return;
     }
 
-    setState(() => _isSubmitted = true);
-    _animController.forward(from: 0.0);
+    setState(() => _isLoading = true);
+
+    try {
+      final result = await _refundService.submitRefund(
+        kodeBooking: _kodeCtrl.text.trim(),
+        nomorTelepon: _telpCtrl.text.trim(),
+        alasan: _alasan!,
+        penjelasan: _ketCtrl.text.trim(),
+        metode: _metode!,
+        nomorRekening: _rekeningCtrl.text.trim(),
+      );
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        setState(() => _isSubmitted = true);
+        _animController.forward(from: 0.0);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message']?.toString() ?? 'Gagal mengajukan refund',
+              style: GoogleFonts.poppins(fontSize: 12),
+            ),
+            backgroundColor: Colors.red.shade600,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -139,7 +179,8 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
         ),
         title: Text(
           'Ajukan Pengembalian Dana',
-          style: GoogleFonts.poppins(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 16.5),
+          style: GoogleFonts.poppins(
+              color: Colors.black, fontWeight: FontWeight.bold, fontSize: 16.5),
         ),
       ),
       body: ListView(
@@ -156,13 +197,15 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _fieldCol('Nomor Telepon', _telpCtrl, '08xxxxxxxxxx', isPhone: true, error: _telpError),
+                    _fieldCol('Nomor Telepon', _telpCtrl, '08xxxxxxxxxx',
+                        isPhone: true, error: _telpError),
                     if (_telpError != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 5, left: 2),
                         child: Row(
                           children: [
-                            const Icon(LucideIcons.circleAlert, size: 13, color: Color(0xFFDC2626)),
+                            const Icon(LucideIcons.circleAlert,
+                                size: 13, color: Color(0xFFDC2626)),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
@@ -187,9 +230,13 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Detail Masalah', style: GoogleFonts.poppins(fontSize: 13.5, fontWeight: FontWeight.bold)),
+                Text('Detail Masalah',
+                    style: GoogleFonts.poppins(
+                        fontSize: 13.5, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                Text('Pilih Alasan', style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.grey.shade600)),
+                Text('Pilih Alasan',
+                    style: GoogleFonts.poppins(
+                        fontSize: 11.5, color: Colors.grey.shade600)),
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -204,7 +251,9 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
                       dropdownColor: Colors.white,
                       icon: const Icon(LucideIcons.chevronDown, size: 18),
                       items: _listAlasan
-                          .map((e) => DropdownMenuItem(value: e, child: Text(e, style: GoogleFonts.poppins(fontSize: 11.5))))
+                          .map((e) => DropdownMenuItem(
+                              value: e,
+                              child: Text(e, style: GoogleFonts.poppins(fontSize: 11.5))))
                           .toList(),
                       onChanged: (v) => setState(() => _alasan = v),
                     ),
@@ -218,15 +267,21 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Informasi Tambahan', style: GoogleFonts.poppins(fontSize: 13.5, fontWeight: FontWeight.bold)),
+                Text('Informasi Tambahan',
+                    style: GoogleFonts.poppins(
+                        fontSize: 13.5, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                Text('Penjelasan Masalah', style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.grey.shade600)),
+                Text('Penjelasan Masalah',
+                    style: GoogleFonts.poppins(
+                        fontSize: 11.5, color: Colors.grey.shade600)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _ketCtrl,
                   maxLines: 3,
                   style: GoogleFonts.poppins(fontSize: 12),
-                  decoration: _inputDeco('Tuliskan detail masalah Anda di sini...', vPad: 12),
+                  decoration: _inputDeco(
+                      'Tuliskan detail masalah Anda di sini...',
+                      vPad: 12),
                 ),
               ],
             ),
@@ -236,9 +291,13 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Tujuan Pengembalian Dana', style: GoogleFonts.poppins(fontSize: 13.5, fontWeight: FontWeight.bold)),
+                Text('Tujuan Pengembalian Dana',
+                    style: GoogleFonts.poppins(
+                        fontSize: 13.5, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                Text('Metode Pengembalian Dana', style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.grey.shade600)),
+                Text('Metode Pengembalian Dana',
+                    style: GoogleFonts.poppins(
+                        fontSize: 11.5, color: Colors.grey.shade600)),
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -251,18 +310,26 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
                       isExpanded: true,
                       value: _metode,
                       dropdownColor: Colors.white,
-                      hint: Text('Tujuan Pengembalian Dana', style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.grey.shade600)),
+                      hint: Text('Tujuan Pengembalian Dana',
+                          style: GoogleFonts.poppins(
+                              fontSize: 11.5, color: Colors.grey.shade600)),
                       icon: const Icon(LucideIcons.chevronDown, size: 18),
                       items: _banks
                           .map((b) => DropdownMenuItem(
                                 value: b.$1,
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 3),
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: b.$2.withOpacity(0.4)),
+                                    border:
+                                        Border.all(color: b.$2.withOpacity(0.4)),
                                   ),
-                                  child: Text(b.$1, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.bold, color: b.$2)),
+                                  child: Text(b.$1,
+                                      style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: b.$2)),
                                 ),
                               ))
                           .toList(),
@@ -285,7 +352,9 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
               keyboardType: TextInputType.number,
               style: GoogleFonts.poppins(fontSize: 12),
               decoration: _inputDeco(
-                _metode == 'DANA' ? 'Masukan nomor DANA...' : 'Masukan no rekening...',
+                _metode == 'DANA'
+                    ? 'Masukan nomor DANA...'
+                    : 'Masukan no rekening...',
               ),
             ),
           ],
@@ -293,17 +362,28 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
           SizedBox(
             height: 48,
             child: ElevatedButton(
-              onPressed: _handleSubmit,
+              onPressed: _isLoading ? null : _handleSubmit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFFF852D),
                 foregroundColor: Colors.white,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
               ),
-              child: Text(
-                _metode == null ? 'Lanjut isi form' : 'Selesai',
-                style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.bold),
-              ),
+              child: _isLoading
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2.5,
+                      ),
+                    )
+                  : Text(
+                      _metode == null ? 'Lanjut isi form' : 'Selesai',
+                      style: GoogleFonts.poppins(
+                          fontSize: 14, fontWeight: FontWeight.bold),
+                    ),
             ),
           ),
         ],
@@ -342,27 +422,36 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
                 Text(
                   'Form Refund Berhasil\nTerkirim',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black, height: 1.3),
+                  style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                      height: 1.3),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Tunggu konfirmasi dari admin 1x24 jam',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF718096)),
+                  style: GoogleFonts.poppins(
+                      fontSize: 12, color: const Color(0xFF718096)),
                 ),
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton(
-                    onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
+                    onPressed: () =>
+                        Navigator.popUntil(context, (route) => route.isFirst),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFF852D),
                       foregroundColor: Colors.white,
                       elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24)),
                     ),
-                    child: Text('Kembali Ke Beranda', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.bold)),
+                    child: Text('Kembali Ke Beranda',
+                        style: GoogleFonts.poppins(
+                            fontSize: 14, fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],
@@ -388,11 +477,13 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Informasi Pengembalian Dana (Refund)',
-                      style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                      style: GoogleFonts.poppins(
+                          fontSize: 12.5, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Text(
                     'Pengembalian dana untuk pembatalan tiket adalah 75% dari harga tiket (potongan biaya administrasi 25%). Proses pengembalian dana memerlukan waktu 24 jam.',
-                    style: GoogleFonts.poppins(fontSize: 11, height: 1.4, color: Colors.grey.shade700),
+                    style: GoogleFonts.poppins(
+                        fontSize: 11, height: 1.4, color: Colors.grey.shade700),
                   ),
                 ],
               ),
@@ -401,10 +492,14 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
         ),
       );
 
-  Widget _fieldCol(String label, TextEditingController ctrl, String hint, {bool isPhone = false, String? error}) => Column(
+  Widget _fieldCol(String label, TextEditingController ctrl, String hint,
+          {bool isPhone = false, String? error}) =>
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.grey.shade700)),
+          Text(label,
+              style: GoogleFonts.poppins(
+                  fontSize: 11.5, color: Colors.grey.shade700)),
           const SizedBox(height: 6),
           TextField(
             controller: ctrl,
@@ -420,23 +515,37 @@ class _DetailRefundScreenState extends State<DetailRefundScreen>
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.07), blurRadius: 14, offset: const Offset(0, 4))],
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withOpacity(0.07),
+                blurRadius: 14,
+                offset: const Offset(0, 4))
+          ],
         ),
         child: child,
       );
 
-  InputDecoration _inputDeco(String hint, {double vPad = 11, String? error}) => InputDecoration(
+  InputDecoration _inputDeco(String hint, {double vPad = 11, String? error}) =>
+      InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.poppins(fontSize: 11.5, color: Colors.grey.shade500),
+        hintStyle:
+            GoogleFonts.poppins(fontSize: 11.5, color: Colors.grey.shade500),
         isDense: true,
         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: vPad),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: error != null ? const Color(0xFFDC2626) : Colors.grey.shade400),
+          borderSide: BorderSide(
+              color: error != null
+                  ? const Color(0xFFDC2626)
+                  : Colors.grey.shade400),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: error != null ? const Color(0xFFDC2626) : const Color(0xFF0077CC), width: 1.3),
+          borderSide: BorderSide(
+              color: error != null
+                  ? const Color(0xFFDC2626)
+                  : const Color(0xFF0077CC),
+              width: 1.3),
         ),
       );
 }

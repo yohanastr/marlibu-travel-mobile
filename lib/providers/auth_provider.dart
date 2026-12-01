@@ -1,70 +1,149 @@
-import 'package:flutter/material.dart';
-import '../models/user_model.dart';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../services/auth_service.dart';
-import '../utils/token_helper.dart';
 
-class AuthProvider with ChangeNotifier {
+class AuthProvider extends ChangeNotifier {
+  static const String _tokenKey = 'auth_token';
+  static const String _userKey = 'auth_user';
+
   final AuthService _authService = AuthService();
-  UserModel? _user;
+
   bool _isLoading = false;
+  bool _isLoggedIn = false;
+  String? _token;
+  Map<String, dynamic>? _user;
   String? _errorMessage;
 
-  UserModel? get user => _user;
   bool get isLoading => _isLoading;
+  bool get isLoggedIn => _isLoggedIn;
+  String? get token => _token;
+  Map<String, dynamic>? get user => _user;
   String? get errorMessage => _errorMessage;
 
-  /// Dipakai splash screen: true jika ada token tersimpan.
-  Future<bool> hasToken() async {
-    final token = await TokenHelper.getToken();
-    return token != null && token.isNotEmpty;
+  /// Panggil saat aplikasi dibuka (misalnya di splash screen)
+  /// untuk memulihkan sesi login yang tersimpan.
+  Future<void> loadSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    _token = prefs.getString(_tokenKey);
+
+    final userJson = prefs.getString(_userKey);
+    if (userJson != null) {
+      try {
+        _user = Map<String, dynamic>.from(jsonDecode(userJson) as Map);
+      } catch (_) {
+        _user = null;
+      }
+    }
+
+    _isLoggedIn = _token != null && _token!.isNotEmpty;
+    notifyListeners();
   }
 
   Future<bool> login(String identifier, String password) {
-    return _authenticate(_authService.login(identifier, password));
+    return _handleAuth(() => _authService.login(identifier, password));
   }
 
+  Future<bool> loginWithGoogle() {
+    return _handleAuth(() => _authService.loginWithGoogle());
+  }
+
+  /// Register tidak otomatis login; return true kalau pendaftaran berhasil.
   Future<bool> register({
     required String name,
     required String username,
     required String email,
     required String password,
     String? phone,
-  }) {
-    return _authenticate(_authService.register(
+  }) async {
+    _setLoading(true);
+    _errorMessage = null;
+
+    final result = await _authService.register(
       name: name,
       username: username,
       email: email,
       password: password,
       phone: phone,
-    ));
-  }
+    );
 
-  // Alur sama untuk login & register: simpan token + user.
-  Future<bool> _authenticate(Future<Map<String, dynamic>> request) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    final result = await request;
-
-    if (result['success'] == true) {
-      final data = result['data'];
-      await TokenHelper.saveToken(data['token'] as String);
-      _user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
-      _isLoading = false;
-      notifyListeners();
-      return true;
+    final success = result['success'] == true;
+    if (!success) {
+      _errorMessage = result['message']?.toString() ?? 'Pendaftaran gagal';
     }
-
-    _errorMessage = result['message']?.toString() ?? 'Terjadi kesalahan';
-    _isLoading = false;
-    notifyListeners();
-    return false;
+    _setLoading(false);
+    return success;
   }
 
   Future<void> logout() async {
-    await TokenHelper.clearToken();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+    await prefs.remove(_userKey);
+
+    _token = null;
     _user = null;
+    _isLoggedIn = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  void clearError() {
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  // ---------- helper privat ----------
+
+  Future<bool> _handleAuth(
+      Future<Map<String, dynamic>> Function() action) async {
+    _setLoading(true);
+    _errorMessage = null;
+
+    final result = await action();
+
+    if (result['success'] == true) {
+      final saved = await _saveSession(result['data']);
+      if (!saved) {
+        _errorMessage = 'Respons server tidak berisi token.';
+      }
+      _setLoading(false);
+      return saved;
+    }
+
+    _errorMessage = result['message']?.toString() ?? 'Terjadi kesalahan';
+    _setLoading(false);
+    return false;
+  }
+
+  Future<bool> _saveSession(dynamic data) async {
+    final map = data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+    final inner = map['data'] is Map
+        ? Map<String, dynamic>.from(map['data'] as Map)
+        : map;
+
+    final token =
+        (inner['token'] ?? inner['accessToken'] ?? inner['access_token'])
+            ?.toString();
+    if (token == null || token.isEmpty) return false;
+
+    final user = inner['user'] is Map
+        ? Map<String, dynamic>.from(inner['user'] as Map)
+        : null;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tokenKey, token);
+    if (user != null) {
+      await prefs.setString(_userKey, jsonEncode(user));
+    }
+
+    _token = token;
+    _user = user;
+    _isLoggedIn = true;
+    return true;
+  }
+
+  void _setLoading(bool value) {
+    _isLoading = value;
     notifyListeners();
   }
 }

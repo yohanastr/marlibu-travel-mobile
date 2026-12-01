@@ -3,15 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../services/auth_service.dart';
+
 class OtpVerificationScreen extends StatefulWidget {
   final String email;
   final VoidCallback? onVerify;
+  final void Function(String resetToken)? onVerifiedWithToken;
   final VoidCallback? onResend;
 
   const OtpVerificationScreen({
     super.key,
     required this.email,
     this.onVerify,
+    this.onVerifiedWithToken,
     this.onResend,
   });
 
@@ -20,28 +24,44 @@ class OtpVerificationScreen extends StatefulWidget {
 }
 
 class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
-  // ==========================================
-  // VARIABEL & STATE
-  // ==========================================
   static const Color primaryBlue = Color(0xFF0874B9);
   static const Color orange = Color(0xFFFF914D);
   static const Color textColor = Color(0xFF71829F);
 
-  final List<TextEditingController> _controllers = List.generate(4, (_) => TextEditingController());
-  final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
+  final _authService = AuthService();
+  final List<TextEditingController> _controllers =
+      List.generate(4, (_) => TextEditingController());
+
+  // Backspace di kotak kosong -> mundur ke kotak sebelumnya
+  late final List<FocusNode> _focusNodes = List.generate(4, (i) {
+    return FocusNode(
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.backspace &&
+            _controllers[i].text.isEmpty &&
+            i > 0) {
+          _controllers[i - 1].clear();
+          _focusNodes[i - 1].requestFocus();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+    );
+  });
 
   Timer? _timer;
   int _start = 59;
   bool _canResend = false;
+  bool _isVerifying = false;
+  bool _isResending = false;
 
   @override
   void initState() {
     super.initState();
     _startTimer();
-    // Menambahkan listener ke setiap focus node untuk me-rebuild UI (border warna biru/abu)
     for (var node in _focusNodes) {
       node.addListener(() {
-        setState(() {});
+        if (mounted) setState(() {});
       });
     }
   }
@@ -58,15 +78,17 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     super.dispose();
   }
 
-  // ==========================================
-  // LOGIKA TIMER KODE OTP
-  // ==========================================
   void _startTimer() {
-    setState(() {
-      _start = 59;
-      _canResend = false;
-    });
+    _timer?.cancel();
+    _start = 59;
+    _canResend = false;
+    if (mounted) setState(() {});
+
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_start == 0) {
         setState(() {
           timer.cancel();
@@ -80,39 +102,126 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     });
   }
 
-  void _handleResend() {
-    if (_canResend) {
-      if (widget.onResend != null) widget.onResend!();
-      _startTimer();
+  void _clearFields() {
+    for (final c in _controllers) {
+      c.clear();
     }
   }
 
-  // ==========================================
-  // LOGIKA INPUT OTP
-  // ==========================================
+  void _focusFirstField() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNodes[0].requestFocus();
+    });
+  }
+
+  Future<void> _handleResend() async {
+    if (!_canResend || _isVerifying || _isResending) return;
+
+    if (widget.onResend != null) {
+      widget.onResend!();
+      _startTimer();
+      return;
+    }
+
+    setState(() => _isResending = true);
+
+    try {
+      final result = await _authService.sendForgotPasswordOtp(widget.email);
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        _clearFields();
+        _focusFirstField();
+        _startTimer();
+
+        final devOtp = result['data']?['dev_otp'];
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 8),
+            content: Text(
+              devOtp != null
+                  ? 'Kode OTP baru dikirim: $devOtp'
+                  : 'Kode OTP baru telah dikirim.',
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? 'Gagal mengirim ulang OTP'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isResending = false);
+      }
+    }
+  }
+
+  Future<void> _submitOtp() async {
+    final otp = _controllers.map((c) => c.text.trim()).join();
+    if (otp.length < 4 || _isVerifying) return;
+
+    setState(() => _isVerifying = true);
+
+    bool success = false;
+    String? errorMessage;
+    String resetToken = '';
+
+    try {
+      final result = await _authService.verifyForgotPasswordOtp(
+        email: widget.email,
+        otp: otp,
+      );
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        success = true;
+        resetToken = result['data']?['resetToken']?.toString() ?? '';
+      } else {
+        errorMessage = result['message']?.toString() ?? 'Kode OTP salah';
+      }
+    } catch (e) {
+      errorMessage = 'Terjadi kesalahan: $e';
+    }
+
+    if (!mounted) return;
+
+    // Matikan loading DULU, supaya kotak OTP aktif lagi sebelum diberi fokus
+    setState(() => _isVerifying = false);
+
+    if (success) {
+      if (widget.onVerifiedWithToken != null) {
+        widget.onVerifiedWithToken!(resetToken);
+      } else if (widget.onVerify != null) {
+        widget.onVerify!();
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errorMessage ?? 'Kode OTP salah')),
+      );
+      _clearFields();
+      _focusFirstField();
+    }
+  }
+
   void _onOtpChanged(String value, int index) {
     if (value.isNotEmpty) {
-      // Pindah ke kotak berikutnya jika ada input
       if (index < 3) {
         _focusNodes[index + 1].requestFocus();
       } else {
-        // Otomatis verifikasi jika kotak terakhir terisi
         _focusNodes[index].unfocus();
-        if (widget.onVerify != null) {
-          widget.onVerify!();
-        }
+        _submitOtp();
       }
     } else {
-      // Kembali ke kotak sebelumnya jika dihapus
       if (index > 0) {
         _focusNodes[index - 1].requestFocus();
       }
     }
   }
 
-  // ==========================================
-  // BUILD HALAMAN
-  // ==========================================
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -138,12 +247,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Menyesuaikan jarak atas agar sejajar dengan desain
                           SizedBox(height: screenHeight * 0.15),
 
-                          // ==================================
-                          // JUDUL
-                          // ==================================
                           Text(
                             'Verifikasi OTP',
                             style: GoogleFonts.poppins(
@@ -155,9 +260,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
                           const SizedBox(height: 8),
 
-                          // ==================================
-                          // DESKRIPSI (RichText untuk cetak tebal email)
-                          // ==================================
                           RichText(
                             text: TextSpan(
                               style: GoogleFonts.poppins(
@@ -168,13 +270,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                               ),
                               children: [
                                 const TextSpan(
-                                  text: 'Kami telah mengirimkan 4-digit kode keamanan ke email ',
+                                  text:
+                                      'Kami telah mengirimkan 4-digit kode keamanan ke email ',
                                 ),
                                 TextSpan(
                                   text: widget.email,
                                   style: GoogleFonts.poppins(
                                     fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF4B5870), // Warna teks email lebih gelap
+                                    color: const Color(0xFF4B5870),
                                   ),
                                 ),
                               ],
@@ -183,14 +286,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
                           const SizedBox(height: 32),
 
-                          // ==================================
-                          // KOTAK INPUT OTP (4 Digit)
-                          // ==================================
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: List.generate(4, (index) {
-                              bool isActive = _focusNodes[index].hasFocus || _controllers[index].text.isNotEmpty;
-                              
+                              final bool isActive =
+                                  _focusNodes[index].hasFocus ||
+                                      _controllers[index].text.isNotEmpty;
+
                               return Container(
                                 width: 55,
                                 height: 65,
@@ -198,7 +300,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: isActive ? primaryBlue : const Color(0xFFD5DCE5),
+                                    color: isActive
+                                        ? primaryBlue
+                                        : const Color(0xFFD5DCE5),
                                     width: isActive ? 1.5 : 1.0,
                                   ),
                                 ),
@@ -206,6 +310,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                   child: TextFormField(
                                     controller: _controllers[index],
                                     focusNode: _focusNodes[index],
+                                    enabled: !_isVerifying,
                                     keyboardType: TextInputType.number,
                                     textAlign: TextAlign.center,
                                     maxLength: 1,
@@ -218,23 +323,35 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                       color: primaryBlue,
                                     ),
                                     decoration: const InputDecoration(
-                                      counterText: '', // Menghilangkan teks counter (0/1)
+                                      counterText: '',
                                       border: InputBorder.none,
                                       enabledBorder: InputBorder.none,
                                       focusedBorder: InputBorder.none,
                                     ),
-                                    onChanged: (value) => _onOtpChanged(value, index),
+                                    onChanged: (value) =>
+                                        _onOtpChanged(value, index),
                                   ),
                                 ),
                               );
                             }),
                           ),
 
+                          if (_isVerifying) ...[
+                            const SizedBox(height: 20),
+                            const Center(
+                              child: SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  color: primaryBlue,
+                                  strokeWidth: 2.2,
+                                ),
+                              ),
+                            ),
+                          ],
+
                           const SizedBox(height: 32),
 
-                          // ==================================
-                          // TOMBOL KIRIM ULANG & TIMER
-                          // ==================================
                           Center(
                             child: GestureDetector(
                               onTap: _handleResend,
@@ -245,12 +362,16 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                     color: textColor,
                                   ),
                                   children: [
-                                    const TextSpan(text: 'Belum menerima kode? '),
+                                    const TextSpan(
+                                        text: 'Belum menerima kode? '),
                                     TextSpan(
-                                      text: _canResend ? 'Kirim ulang' : 'Kirim ulang (${_start}s)',
+                                      text: _canResend
+                                          ? 'Kirim ulang'
+                                          : 'Kirim ulang (${_start}s)',
                                       style: GoogleFonts.poppins(
                                         fontWeight: FontWeight.bold,
-                                        color: _canResend ? primaryBlue : orange,
+                                        color:
+                                            _canResend ? primaryBlue : orange,
                                       ),
                                     ),
                                   ],
@@ -258,7 +379,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                               ),
                             ),
                           ),
-                          
+
                           const SizedBox(height: 30),
                         ],
                       ),

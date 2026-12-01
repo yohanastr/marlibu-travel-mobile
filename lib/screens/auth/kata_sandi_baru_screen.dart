@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../services/auth_service.dart';
+
 class KataSandiBaruScreen extends StatefulWidget {
-  const KataSandiBaruScreen({super.key});
+  final String email;
+  final String resetToken;
+
+  const KataSandiBaruScreen({
+    super.key,
+    required this.email,
+    required this.resetToken,
+  });
 
   @override
   State<KataSandiBaruScreen> createState() => _KataSandiBaruScreenState();
@@ -12,6 +21,7 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
   final _formKey = GlobalKey<FormState>();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _authService = AuthService();
 
   bool _isPasswordObscured = true;
   bool _isConfirmPasswordObscured = true;
@@ -20,7 +30,7 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
   static const Color primaryBlue = Color(0xFF0874B9);
   static const Color orange = Color(0xFFFF914D);
   static const Color textColor = Color(0xFF71829F);
-  static const Color cardColor = Color(0xFFF5F5F5); 
+  static const Color cardColor = Color(0xFFF5F5F5);
 
   @override
   void dispose() {
@@ -29,7 +39,7 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
     super.dispose();
   }
 
-  void _handleResetPassword() async {
+  Future<void> _handleResetPassword() async {
     FocusScope.of(context).unfocus();
 
     if (!_formKey.currentState!.validate()) {
@@ -40,21 +50,100 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
       _isLoading = true;
     });
 
-    // Simulasi proses API (tunggu 2 detik)
-    await Future.delayed(const Duration(seconds: 2));
-
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-      });
-      
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kata sandi berhasil diubah! Silakan login.')),
+    try {
+      final result = await _authService.resetPassword(
+        email: widget.email,
+        resetToken: widget.resetToken,
+        newPassword: _passwordController.text,
       );
 
-      // Kembali ke halaman Login (menghapus semua tumpukan halaman sebelumnya)
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Kata sandi berhasil diubah! Silakan login.'),
+          ),
+        );
+
+        // Hapus semua halaman sebelumnya, lalu ke login
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          '/login',
+          (route) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message'] ?? 'Gagal memperbarui kata sandi',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Terjadi kesalahan: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
+  }
+
+  InputDecoration _fieldDecoration({
+    required String hint,
+    required bool obscured,
+    required VoidCallback onToggle,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.poppins(
+        fontSize: 12,
+        color: const Color(0xFFB0B8C1),
+      ),
+      isDense: true,
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      errorStyle: GoogleFonts.poppins(
+        fontSize: 10,
+        color: Colors.red,
+        height: 1.2,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFD5DCE5)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFD5DCE5)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: primaryBlue),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.red),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.red),
+      ),
+      suffixIcon: IconButton(
+        icon: Icon(
+          obscured ? Icons.visibility_off : Icons.visibility,
+          size: 18,
+          color: const Color(0xFF71829F),
+        ),
+        onPressed: onToggle,
+      ),
+    );
   }
 
   @override
@@ -84,9 +173,6 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
                         children: [
                           SizedBox(height: screenHeight * 0.15),
 
-                          // ==================================
-                          // JUDUL
-                          // ==================================
                           Text(
                             'Kata Sandi Baru',
                             style: GoogleFonts.poppins(
@@ -98,9 +184,6 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
 
                           const SizedBox(height: 8),
 
-                          // ==================================
-                          // DESKRIPSI
-                          // ==================================
                           Text(
                             'Buat kata sandi baru yang kuat dan mudah Anda ingat',
                             style: GoogleFonts.poppins(
@@ -113,9 +196,6 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
 
                           const SizedBox(height: 24),
 
-                          // ==================================
-                          // FORM KATA SANDI BARU (CARD)
-                          // ==================================
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(
@@ -127,7 +207,7 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.18),
+                                  color: Colors.black.withValues(alpha: 0.18),
                                   blurRadius: 4,
                                   offset: const Offset(0, 3),
                                 ),
@@ -138,7 +218,6 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // LABEL KATA SANDI BARU
                                   Text(
                                     'Kata Sandi Baru',
                                     style: GoogleFonts.poppins(
@@ -152,8 +231,15 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
                                     controller: _passwordController,
                                     obscureText: _isPasswordObscured,
                                     style: GoogleFonts.poppins(fontSize: 12),
-                                    // AUTOU VALIDATE SAAT USER MENGETIK
-                                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                                    autovalidateMode:
+                                        AutovalidateMode.onUserInteraction,
+                                    onChanged: (_) {
+                                      // Validasi ulang konfirmasi kalau sudah diisi
+                                      if (_confirmPasswordController
+                                          .text.isNotEmpty) {
+                                        _formKey.currentState?.validate();
+                                      }
+                                    },
                                     validator: (value) {
                                       if (value == null || value.isEmpty) {
                                         return 'Kata sandi tidak boleh kosong';
@@ -161,68 +247,31 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
                                       if (value.length < 8) {
                                         return 'Minimal 8 karakter';
                                       }
-                                      if (!RegExp(r'(?=.*[a-z])').hasMatch(value)) {
+                                      if (!RegExp(r'[a-z]').hasMatch(value)) {
                                         return 'Harus mengandung huruf kecil (a-z)';
                                       }
-                                      if (!RegExp(r'(?=.*[A-Z])').hasMatch(value)) {
+                                      if (!RegExp(r'[A-Z]').hasMatch(value)) {
                                         return 'Harus mengandung huruf besar (A-Z)';
                                       }
-                                      if (!RegExp(r'(?=.*[0-9])').hasMatch(value)) {
+                                      if (!RegExp(r'[0-9]').hasMatch(value)) {
                                         return 'Harus mengandung angka (0-9)';
                                       }
                                       return null;
                                     },
-                                    decoration: InputDecoration(
-                                      hintText: 'Buat password',
-                                      hintStyle: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFFB0B8C1)),
-                                      isDense: true,
-                                      filled: true,
-                                      fillColor: Colors.white,
-                                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                                      // STYLING SAAT ERROR
-                                      errorStyle: GoogleFonts.poppins(
-                                        fontSize: 10,
-                                        color: Colors.red,
-                                        height: 1.2,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(color: Color(0xFFD5DCE5)),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(color: Color(0xFFD5DCE5)),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(color: primaryBlue),
-                                      ),
-                                      errorBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(color: Colors.red),
-                                      ),
-                                      focusedErrorBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(color: Colors.red),
-                                      ),
-                                      suffixIcon: IconButton(
-                                        icon: Icon(
-                                          _isPasswordObscured ? Icons.visibility_off : Icons.visibility,
-                                          size: 18,
-                                          color: const Color(0xFF71829F),
-                                        ),
-                                        onPressed: () {
-                                          setState(() {
-                                            _isPasswordObscured = !_isPasswordObscured;
-                                          });
-                                        },
-                                      ),
+                                    decoration: _fieldDecoration(
+                                      hint: 'Buat password',
+                                      obscured: _isPasswordObscured,
+                                      onToggle: () {
+                                        setState(() {
+                                          _isPasswordObscured =
+                                              !_isPasswordObscured;
+                                        });
+                                      },
                                     ),
                                   ),
-                                  
+
                                   const SizedBox(height: 6),
-                                  
-                                  // KETERANGAN SANDI DI BAWAH KOTAK
+
                                   Text(
                                     'Minimal 8 karakter, huruf besar, kecil, dan angka.',
                                     style: GoogleFonts.poppins(
@@ -233,7 +282,6 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
 
                                   const SizedBox(height: 16),
 
-                                  // LABEL ULANGI KATA SANDI BARU
                                   Text(
                                     'Ulangi Kata Sandi Baru',
                                     style: GoogleFonts.poppins(
@@ -247,7 +295,8 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
                                     controller: _confirmPasswordController,
                                     obscureText: _isConfirmPasswordObscured,
                                     style: GoogleFonts.poppins(fontSize: 12),
-                                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                                    autovalidateMode:
+                                        AutovalidateMode.onUserInteraction,
                                     validator: (value) {
                                       if (value == null || value.isEmpty) {
                                         return 'Konfirmasi kata sandi wajib diisi';
@@ -257,51 +306,15 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
                                       }
                                       return null;
                                     },
-                                    decoration: InputDecoration(
-                                      hintText: '',
-                                      hintStyle: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFFB0B8C1)),
-                                      isDense: true,
-                                      filled: true,
-                                      fillColor: Colors.white,
-                                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                                      // STYLING SAAT ERROR
-                                      errorStyle: GoogleFonts.poppins(
-                                        fontSize: 10,
-                                        color: Colors.red,
-                                        height: 1.2,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(color: Color(0xFFD5DCE5)),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(color: Color(0xFFD5DCE5)),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(color: primaryBlue),
-                                      ),
-                                      errorBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(color: Colors.red),
-                                      ),
-                                      focusedErrorBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(color: Colors.red),
-                                      ),
-                                      suffixIcon: IconButton(
-                                        icon: Icon(
-                                          _isConfirmPasswordObscured ? Icons.visibility_off : Icons.visibility,
-                                          size: 18,
-                                          color: const Color(0xFF71829F),
-                                        ),
-                                        onPressed: () {
-                                          setState(() {
-                                            _isConfirmPasswordObscured = !_isConfirmPasswordObscured;
-                                          });
-                                        },
-                                      ),
+                                    decoration: _fieldDecoration(
+                                      hint: '',
+                                      obscured: _isConfirmPasswordObscured,
+                                      onToggle: () {
+                                        setState(() {
+                                          _isConfirmPasswordObscured =
+                                              !_isConfirmPasswordObscured;
+                                        });
+                                      },
                                     ),
                                   ),
                                 ],
@@ -311,14 +324,12 @@ class _KataSandiBaruScreenState extends State<KataSandiBaruScreen> {
 
                           const SizedBox(height: 32),
 
-                          // ==================================
-                          // TOMBOL ATUR ULANG KATA SANDI
-                          // ==================================
                           SizedBox(
                             width: double.infinity,
                             height: 45,
                             child: ElevatedButton(
-                              onPressed: _isLoading ? null : _handleResetPassword,
+                              onPressed:
+                                  _isLoading ? null : _handleResetPassword,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: orange,
                                 foregroundColor: Colors.white,
