@@ -5,7 +5,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class StatusPembayaranScreen extends StatefulWidget {
   final String kodeBooking;
-  const StatusPembayaranScreen({super.key, this.kodeBooking = 'JNT-R0TE23'});
+  final bool isDikonfirmasi;
+  final String? status;
+
+  const StatusPembayaranScreen({
+    super.key,
+    this.kodeBooking = 'JNT-R0TE23',
+    this.isDikonfirmasi = false,
+    this.status,
+  });
 
   @override
   State<StatusPembayaranScreen> createState() => _StatusPembayaranScreenState();
@@ -16,6 +24,17 @@ class _StatusPembayaranScreenState extends State<StatusPembayaranScreen>
   late final AnimationController _controller;
   late final Animation<double> _circleScale;
   late final Animation<double> _checkProgress;
+
+  bool get _sudahDikonfirmasi {
+    if (widget.isDikonfirmasi) return true;
+    final normalized = (widget.status ?? '').trim().toLowerCase();
+    return normalized == 'verified' ||
+        normalized == 'disetujui' ||
+        normalized == 'confirmed' ||
+        normalized == 'dikonfirmasi' ||
+        normalized == 'paid' ||
+        normalized == 'lunas';
+  }
 
   @override
   void initState() {
@@ -62,6 +81,10 @@ class _StatusPembayaranScreenState extends State<StatusPembayaranScreen>
 
   @override
   Widget build(BuildContext context) {
+    final subtitleText = _sudahDikonfirmasi
+        ? 'Perjalananmu sudah dikonfirmasi. Cek\nnotifikasi untuk detail booking.'
+        : 'Perjalananmu sedang dikonfirmasi. Cek\nnotifikasi untuk detail booking.';
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -106,7 +129,7 @@ class _StatusPembayaranScreenState extends State<StatusPembayaranScreen>
 
                 // 3. Subjudul
                 Text(
-                  'Perjalananmu sedang dikonfirmasi. Cek\nnotifikasi untuk detail booking.',
+                  subtitleText,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
