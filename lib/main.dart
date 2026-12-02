@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/notification_provider.dart';
 
 // Halaman bagian Splash & Auth
 import 'screens/splash/splash_screen.dart';
@@ -41,59 +42,69 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return MultiProvider(
       providers: [
         // Daftarkan AuthProvider di sini
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        
+
+        // Jumlah notifikasi belum dibaca (badge di ikon lonceng)
+        ChangeNotifierProvider(create: (_) => NotificationProvider()),
+
         // Jika nanti ada provider lain (seperti BookingProvider), tambahkan di bawahnya:
         // ChangeNotifierProvider(create: (_) => BookingProvider()),
       ],
-
-    child: MaterialApp(
+      child: MaterialApp(
         title: 'Marlibu Travel',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFF98845)),
           useMaterial3: true,
         ),
-     
-      // Aplikasi dimulai dari SplashScreen
-      home: const SplashScreen(),
-      routes: {
-        // Splash & Auth
-        '/splash': (context) => const SplashScreen(),
-        '/login': (context) => const LoginScreen(),
-        '/register': (context) => const RegisterScreen(),
-        '/lupa-password': (context) => const LupaPasswordScreen(),
-        '/otp-verification': (context) {
-          final args = ModalRoute.of(context)?.settings.arguments;
-          final email = args is String ? args : '';
-          return OtpVerificationScreen(email: email);
+
+        // Aplikasi dimulai dari SplashScreen
+        home: const SplashScreen(),
+        routes: {
+          // Splash & Auth
+          '/splash': (context) => const SplashScreen(),
+          '/login': (context) => const LoginScreen(),
+          '/register': (context) => const RegisterScreen(),
+          '/lupa-password': (context) => const LupaPasswordScreen(),
+          '/otp-verification': (context) {
+            final args = ModalRoute.of(context)?.settings.arguments;
+            final email = args is String ? args : '';
+            return OtpVerificationScreen(email: email);
+          },
+
+          // email & resetToken diambil dari arguments route
+          '/kata-sandi-baru': (context) {
+            final args = ModalRoute.of(context)?.settings.arguments;
+            final map = args is Map ? args : <dynamic, dynamic>{};
+            return KataSandiBaruScreen(
+              email: (map['email'] ?? '').toString(),
+              resetToken: (map['resetToken'] ?? '').toString(),
+            );
+          },
+
+          // Main Layout & Home
+          '/main': (context) => const MainNavigation(),
+          '/home': (context) => const HomeScreen(),
+          '/cari-travel': (context) => const CariTravelScreen(),
+          '/ai-assistant': (context) => const AiAssistantScreen(),
+          '/notifikasi': (context) => const NotifikasiScreen(),
+          '/private-trip': (context) => const PrivateTripScreen(),
+          '/riwayat-booking': (context) => const RiwayatBookingScreen(),
+
+          // Profile & Submenu
+          '/profile': (context) => const ProfileScreen(),
+          '/pengaturan': (context) => const PengaturanScreen(),
+          '/pusat-bantuan': (context) => const PusatBantuanScreen(),
+          '/tentang-kami': (context) => const TentangKamiScreen(),
+          '/syarat-ketentuan': (context) => const SyaratKetentuanScreen(),
+          '/kebijakan-privasi': (context) => const KebijakanPrivasiScreen(),
+          '/ajukan-refund': (context) => const AjukanRefundScreen(),
+          '/logout': (context) => const LogoutScreen(),
         },
-        '/kata-sandi-baru': (context) => const KataSandiBaruScreen(),
-
-        // Main Layout & Home
-        '/main': (context) => const MainNavigation(),
-        '/home': (context) => const HomeScreen(),
-        '/cari-travel': (context) => const CariTravelScreen(),
-        '/ai-assistant': (context) => const AiAssistantScreen(),
-        '/notifikasi': (context) => const NotifikasiScreen(),
-        '/private-trip': (context) => const PrivateTripScreen(),
-        '/riwayat-booking': (context) => const RiwayatBookingScreen(),
-
-        // Profile & Submenu
-        '/profile': (context) => const ProfileScreen(),
-        '/pengaturan': (context) => const PengaturanScreen(),
-        '/pusat-bantuan': (context) => const PusatBantuanScreen(),
-        '/tentang-kami': (context) => const TentangKamiScreen(),
-        '/syarat-ketentuan': (context) => const SyaratKetentuanScreen(),
-        '/kebijakan-privasi': (context) => const KebijakanPrivasiScreen(),
-        '/ajukan-refund': (context) => const AjukanRefundScreen(),
-        '/logout': (context) => const LogoutScreen(),
-      },
-    ),
+      ),
     );
   }
 }

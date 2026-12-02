@@ -3,12 +3,16 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../providers/notification_provider.dart';
 import '../auth/login_screen.dart';
 
 class LogoutScreen extends StatelessWidget {
   const LogoutScreen({super.key});
 
   Future<void> _logout(BuildContext context) async {
+    // Hentikan pengecekan notifikasi & kosongkan badge milik akun ini
+    context.read<NotificationProvider>().reset();
+
     // Hapus token JWT di HP + reset data user di provider
     await context.read<AuthProvider>().logout();
 

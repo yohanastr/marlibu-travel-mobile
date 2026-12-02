@@ -5,18 +5,11 @@ import 'detail_pembayaran_screen.dart';
 
 class PilihMetodeBayarScreen extends StatefulWidget {
   final String totalBayar;
-  final int? bookingId;
-  final double? amount;
-  final int? paymentId;
-  final String? authToken;
-
+  final String? kodeBooking;
   const PilihMetodeBayarScreen({
     super.key,
     this.totalBayar = 'Rp 455.000',
-    this.bookingId,
-    this.amount,
-    this.paymentId,
-    this.authToken,
+    this.kodeBooking,
   });
 
   @override
@@ -38,10 +31,7 @@ class _PilihMetodeBayarScreenState extends State<PilihMetodeBayarScreen> {
         builder: (_) => DetailPembayaranScreen(
           metode: _selectedMetode!,
           totalBayar: widget.totalBayar,
-          bookingId: widget.bookingId,
-          amount: widget.amount,
-          paymentId: widget.paymentId,
-          authToken: widget.authToken,
+          kodeBooking: widget.kodeBooking,
         ),
       ),
     );
@@ -131,7 +121,7 @@ class _PilihMetodeBayarScreenState extends State<PilihMetodeBayarScreen> {
                 borderRadius: BorderRadius.circular(18),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
+                    color: Colors.black.withOpacity(0.08),
                     spreadRadius: 1,
                     blurRadius: 14,
                     offset: const Offset(0, 4),
@@ -158,7 +148,7 @@ class _PilihMetodeBayarScreenState extends State<PilihMetodeBayarScreen> {
                   border: Border.all(color: const Color(0xFFF87171), width: 1.2),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
+                      color: Colors.black.withOpacity(0.08),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -202,7 +192,7 @@ class _PilihMetodeBayarScreenState extends State<PilihMetodeBayarScreen> {
                 boxShadow: isSelected
                     ? [
                         BoxShadow(
-                          color: const Color(0xFFFF8A3D).withValues(alpha: 0.35),
+                          color: const Color(0xFFFF8A3D).withOpacity(0.35),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
@@ -265,7 +255,7 @@ class _PilihMetodeBayarScreenState extends State<PilihMetodeBayarScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
+              color: Colors.black.withOpacity(0.08),
               spreadRadius: 1,
               blurRadius: 14,
               offset: const Offset(0, 4),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-// Import halaman OTP dan Kata Sandi Baru
-import 'otp_verification_screen.dart'; 
+import '../../services/auth_service.dart';
+import 'otp_verification_screen.dart';
 import 'kata_sandi_baru_screen.dart';
 
 class LupaPasswordScreen extends StatefulWidget {
@@ -22,6 +22,7 @@ class LupaPasswordScreen extends StatefulWidget {
 class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+  final _authService = AuthService();
 
   bool _isLoading = false;
 
@@ -36,9 +37,6 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
     super.dispose();
   }
 
-  // ==========================================
-  // VALIDASI EMAIL
-  // ==========================================
   String? _validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Alamat email wajib diisi';
@@ -55,9 +53,6 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
     return null;
   }
 
-  // ==========================================
-  // PROSES KIRIM OTP & NAVIGASI
-  // ==========================================
   Future<void> _handleSendOtp() async {
     FocusScope.of(context).unfocus();
 
@@ -65,7 +60,7 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
       return;
     }
 
-    final email = _emailController.text.trim();
+    final email = _emailController.text.trim().toLowerCase();
 
     setState(() {
       _isLoading = true;
@@ -75,27 +70,44 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
       if (widget.onSendOtp != null) {
         await widget.onSendOtp!(email);
       } else {
-        // Simulasi loading sebentar jika API belum disambungkan
-        await Future.delayed(const Duration(milliseconds: 1000));
+        final result = await _authService.sendForgotPasswordOtp(email);
+
+        if (!mounted) return;
+
+        if (result['success'] != true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result['message'] ?? 'Gagal mengirim kode OTP'),
+            ),
+          );
+          return;
+        }
+
+        final devOtp = result['data']?['dev_otp'];
+        if (devOtp != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              duration: const Duration(seconds: 8),
+              content: Text('Kode OTP Anda: $devOtp'),
+            ),
+          );
+        }
       }
 
-      // SETELAH BERHASIL, NAVIGASI KE HALAMAN OTP
       if (mounted) {
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => OtpVerificationScreen(
-              email: email, // Kirim email ke halaman OTP
-              
-              // ==========================================
-              // LOGIKA PINDAH OTOMATIS KE KATA SANDI BARU
-              // ==========================================
-              onVerify: () {
-                // Gunakan pushReplacement agar user tidak bisa kembali (back) ke OTP
+              email: email,
+              onVerifiedWithToken: (String resetToken) {
                 Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => const KataSandiBaruScreen(),
+                    builder: (context) => KataSandiBaruScreen(
+                      email: email,
+                      resetToken: resetToken,
+                    ),
                   ),
                 );
               },
@@ -120,9 +132,6 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
     }
   }
 
-  // ==========================================
-  // KEMBALI KE LOGIN
-  // ==========================================
   void _handleBack() {
     if (widget.onBackToLogin != null) {
       widget.onBackToLogin!();
@@ -131,9 +140,6 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
     }
   }
 
-  // ==========================================
-  // BUILD HALAMAN
-  // ==========================================
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -148,7 +154,6 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
                 constraints: BoxConstraints(
                   minHeight: screenHeight,
                 ),
-                // MENGGUNAKAN ALIGN TOP CENTER SEPERTI OTP DAN KATA SANDI BARU
                 child: Align(
                   alignment: Alignment.topCenter,
                   child: ConstrainedBox(
@@ -157,21 +162,15 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 32, 
+                        horizontal: 32,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // ==================================
-                          // JARAK BAGIAN ATAS DISAMAKAN DENGAN OTP (0.15)
-                          // ==================================
                           SizedBox(
-                            height: screenHeight * 0.15, 
+                            height: screenHeight * 0.15,
                           ),
 
-                          // ==================================
-                          // KEMBALI KE LOGIN
-                          // ==================================
                           GestureDetector(
                             onTap: _handleBack,
                             child: Row(
@@ -197,9 +196,6 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
 
                           const SizedBox(height: 4),
 
-                          // ==================================
-                          // JUDUL
-                          // ==================================
                           Text(
                             'Lupa Kata Sandi',
                             style: GoogleFonts.poppins(
@@ -211,9 +207,6 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
 
                           const SizedBox(height: 3),
 
-                          // ==================================
-                          // DESKRIPSI
-                          // ==================================
                           Text(
                             'Masukkan alamat email yang terdaftar. '
                             'Kami akan mengirimkan kode OTP untuk '
@@ -228,9 +221,6 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
 
                           const SizedBox(height: 12),
 
-                          // ==================================
-                          // CARD EMAIL
-                          // ==================================
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(
@@ -242,7 +232,7 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.18),
+                                  color: Colors.black.withValues(alpha: 0.18),
                                   blurRadius: 4,
                                   offset: const Offset(0, 3),
                                 ),
@@ -253,7 +243,6 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // LABEL EMAIL
                                   Text(
                                     'Alamat Email Terdaftar',
                                     style: GoogleFonts.poppins(
@@ -265,26 +254,25 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
 
                                   const SizedBox(height: 8),
 
-                                  // INPUT EMAIL
                                   TextFormField(
                                     controller: _emailController,
                                     keyboardType: TextInputType.emailAddress,
                                     textInputAction: TextInputAction.done,
                                     validator: _validateEmail,
                                     onFieldSubmitted: (_) {
-                                      _handleSendOtp();
+                                      if (!_isLoading) _handleSendOtp();
                                     },
                                     style: GoogleFonts.poppins(
                                       fontSize: 12,
                                       color: const Color(0xFF4B5870),
                                     ),
                                     decoration: InputDecoration(
-                                      isDense: true, 
+                                      isDense: true,
                                       filled: true,
                                       fillColor: Colors.white,
                                       contentPadding: const EdgeInsets.symmetric(
                                         horizontal: 12,
-                                        vertical: 11, 
+                                        vertical: 11,
                                       ),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -325,9 +313,6 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
 
                           const SizedBox(height: 27),
 
-                          // ==================================
-                          // TOMBOL KIRIM OTP
-                          // ==================================
                           SizedBox(
                             width: double.infinity,
                             height: 40,

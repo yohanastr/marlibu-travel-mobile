@@ -33,7 +33,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _usernameHasError = false;
   bool _passwordHasError = false;
 
-  // Palet warna, disamakan dengan HomeScreen & RegisterScreen
   static const Color primaryBlue = Color(0xFF0077CC);
   static const Color lightBlue = Color(0xFFEBF3FC);
   static const Color orange = Color(0xFFFF852D);
@@ -46,7 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  // VALIDASI INPUT TANPA MENGUBAH UKURAN CARD
+  // VALIDASI INPUT
 
   bool _validateInputs() {
     setState(() {
@@ -81,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return true;
   }
 
-  // PROSES LOGIN & NAVIGASI KE HOME
+  // PROSES LOGIN
 
   Future<void> _handleLogin() async {
     FocusScope.of(context).unfocus();
@@ -106,10 +105,16 @@ class _LoginScreenState extends State<LoginScreen> {
         if (!mounted) return;
 
         if (ok) {
-          Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            '/main',
+            (route) => false,
+          );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(auth.errorMessage ?? 'Login gagal')),
+            SnackBar(
+              content: Text(auth.errorMessage ?? 'Login gagal'),
+            ),
           );
         }
       }
@@ -129,19 +134,32 @@ class _LoginScreenState extends State<LoginScreen> {
   // LOGIN GOOGLE
 
   Future<void> _handleGoogleSignIn() async {
-    if (widget.onGoogleSignIn == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Google Sign-In belum dihubungkan.'),
-        ),
-      );
-      return;
-    }
-
+    FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
 
     try {
-      await widget.onGoogleSignIn!();
+      if (widget.onGoogleSignIn != null) {
+        await widget.onGoogleSignIn!();
+      } else {
+        final auth = context.read<AuthProvider>();
+        final ok = await auth.loginWithGoogle();
+
+        if (!mounted) return;
+
+        if (ok) {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            '/main',
+            (route) => false,
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(auth.errorMessage ?? 'Login Google gagal'),
+            ),
+          );
+        }
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -162,6 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
     required TextEditingController controller,
     required bool hasError,
     required ValueChanged<String> onChanged,
+    String? hint,
     bool obscureText = false,
     VoidCallback? onVisibilityToggle,
     TextInputAction textInputAction = TextInputAction.next,
@@ -180,8 +199,19 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        SizedBox(
+        // Shadow lembut di sekitar kolom input
+        Container(
           height: 40,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
           child: TextField(
             controller: controller,
             focusNode: focusNode,
@@ -196,6 +226,11 @@ class _LoginScreenState extends State<LoginScreen> {
               color: Colors.black87,
             ),
             decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: GoogleFonts.poppins(
+                fontSize: 11.5,
+                color: Colors.grey.shade600,
+              ),
               filled: true,
               fillColor: Colors.white,
               isDense: true,
@@ -207,9 +242,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ? null
                   : IconButton(
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 38,
-                        minHeight: 40,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 35,
+                        height: 35,
                       ),
                       icon: Icon(
                         obscureText
@@ -222,6 +257,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(
+                  color: Colors.grey.shade400,
+                  width: 1.0,
+                ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -247,9 +286,19 @@ class _LoginScreenState extends State<LoginScreen> {
   // TOMBOL GOOGLE
 
   Widget _googleButton() {
-    return SizedBox(
+    return Container(
       width: double.infinity,
       height: 40,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: OutlinedButton(
         onPressed: _isLoading ? null : _handleGoogleSignIn,
         style: OutlinedButton.styleFrom(
@@ -290,7 +339,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // LINK KE HALAMAN REGISTER
+  // LINK REGISTER
 
   Widget _registerLink() {
     return Center(
@@ -308,7 +357,10 @@ class _LoginScreenState extends State<LoginScreen> {
           GestureDetector(
             onTap: _isLoading
                 ? null
-                : () => Navigator.pushReplacementNamed(context, '/register'),
+                : () => Navigator.pushReplacementNamed(
+                      context,
+                      '/register',
+                    ),
             child: Text(
               'Daftar di sini',
               style: GoogleFonts.poppins(
@@ -333,205 +385,227 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final screenWidth = MediaQuery.of(context).size.width;
-            final screenHeight = constraints.maxHeight;
+            final double contentWidth =
+                (constraints.maxWidth * 0.78).clamp(250.0, 360.0);
 
-            final cardWidth = (screenWidth * 0.78).clamp(250.0, 360.0);
+            final double sidePadding =
+                ((constraints.maxWidth - contentWidth) / 2)
+                    .clamp(0.0, 999.0);
 
             return SingleChildScrollView(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: screenHeight,
+                  minHeight: constraints.maxHeight,
                 ),
                 child: SizedBox(
-                  width: double.infinity,
-                  child: Column(
-                    children: [
-                      SizedBox(height: screenHeight * 0.18),
-
-                      // LOGO MARLIBU
-                      Image.asset(
-                        'assets/images/marlibu_logo.png',
-                        width: screenWidth * 0.40,
-                        height: screenHeight * 0.12,
-                        fit: BoxFit.contain,
-                      ),
-
-                      SizedBox(height: screenHeight * 0.02),
-
-                      // CARD LOGIN (gaya kartu promo di Home)
-                      Container(
-                        width: cardWidth,
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-                        decoration: BoxDecoration(
-                          color: lightBlue,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: primaryBlue.withOpacity(0.20),
-                            width: 1.0,
+                  width: constraints.maxWidth,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: sidePadding,
+                      vertical: 14,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // LOGO MARLIBU
+                        Center(
+                          child: Image.asset(
+                            'assets/images/marlibu_logo.png',
+                            height: 70,
+                            fit: BoxFit.contain,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // EMAIL / USERNAME
-                            _buildInput(
-                              label: 'Email / Username',
-                              controller: _usernameController,
-                              hasError: _usernameHasError,
-                              onChanged: (value) {
-                                if (value.trim().isNotEmpty &&
-                                    _usernameHasError) {
-                                  setState(() => _usernameHasError = false);
-                                }
-                              },
+                        const SizedBox(height: 12),
+
+                        // CARD LOGIN
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(
+                            16,
+                            14,
+                            16,
+                            14,
+                          ),
+                          decoration: BoxDecoration(
+                            color: lightBlue,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: primaryBlue.withValues(alpha: 0.20),
+                              width: 1.0,
                             ),
-
-                            const SizedBox(height: 10),
-
-                            // KATA SANDI
-                            _buildInput(
-                              label: 'Kata Sandi',
-                              controller: _passwordController,
-                              hasError: _passwordHasError,
-                              obscureText: _obscurePassword,
-                              focusNode: _passwordFocusNode,
-                              textInputAction: TextInputAction.done,
-                              onChanged: (value) {
-                                if (value.isNotEmpty && _passwordHasError) {
-                                  setState(() => _passwordHasError = false);
-                                }
-                              },
-                              onVisibilityToggle: () {
-                                setState(
-                                  () => _obscurePassword = !_obscurePassword,
-                                );
-                              },
-                            ),
-
-                            const SizedBox(height: 7),
-
-                            // LUPA KATA SANDI
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: GestureDetector(
-                                onTap: () {
-                                  if (widget.onForgotPasswordTap != null) {
-                                    widget.onForgotPasswordTap!();
-                                  } else {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            const LupaPasswordScreen(),
-                                      ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.12),
+                                blurRadius: 18,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // EMAIL / USERNAME
+                              _buildInput(
+                                label: 'Email / Username',
+                                controller: _usernameController,
+                                hasError: _usernameHasError,
+                                hint: 'Masukkan email atau username',
+                                onChanged: (value) {
+                                  if (value.trim().isNotEmpty &&
+                                      _usernameHasError) {
+                                    setState(
+                                      () => _usernameHasError = false,
                                     );
                                   }
                                 },
-                                child: Text(
-                                  'Lupa kata sandi?',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.grey.shade700,
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: Colors.grey.shade700,
-                                  ),
-                                ),
                               ),
-                            ),
 
-                            const SizedBox(height: 14),
+                              const SizedBox(height: 8),
 
-                            // TOMBOL MASUK (sama dengan "Cari Keberangkatan")
-                            SizedBox(
-                              width: double.infinity,
-                              height: 40,
-                              child: ElevatedButton(
-                                onPressed: _isLoading ? null : _handleLogin,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: orange,
-                                  foregroundColor: Colors.white,
-                                  disabledBackgroundColor:
-                                      orange.withOpacity(0.6),
-                                  elevation: 2,
-                                  shadowColor: orange.withOpacity(0.35),
-                                  padding: EdgeInsets.zero,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        height: 18,
-                                        width: 18,
-                                        child: CircularProgressIndicator(
-                                          color: Colors.white,
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : Text(
-                                        'Masuk',
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
+                              // KATA SANDI
+                              _buildInput(
+                                label: 'Kata Sandi',
+                                controller: _passwordController,
+                                hasError: _passwordHasError,
+                                hint: 'Masukkan kata sandi',
+                                obscureText: _obscurePassword,
+                                focusNode: _passwordFocusNode,
+                                textInputAction: TextInputAction.done,
+                                onChanged: (value) {
+                                  if (value.isNotEmpty && _passwordHasError) {
+                                    setState(
+                                      () => _passwordHasError = false,
+                                    );
+                                  }
+                                },
+                                onVisibilityToggle: () {
+                                  setState(
+                                    () => _obscurePassword =
+                                        !_obscurePassword,
+                                  );
+                                },
                               ),
-                            ),
 
-                            const SizedBox(height: 12),
+                              const SizedBox(height: 7),
 
-                            // PEMBATAS ATAU
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Divider(
-                                    color: Colors.grey.shade300,
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                  ),
+                              // LUPA KATA SANDI
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: GestureDetector(
+                                  onTap: () {
+                                    if (widget.onForgotPasswordTap != null) {
+                                      widget.onForgotPasswordTap!();
+                                    } else {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              const LupaPasswordScreen(),
+                                        ),
+                                      );
+                                    }
+                                  },
                                   child: Text(
-                                    'ATAU',
+                                    'Lupa kata sandi?',
                                     style: GoogleFonts.poppins(
-                                      fontSize: 10,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w500,
-                                      color: Colors.grey.shade600,
+                                      color: Colors.grey.shade700,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: Colors.grey.shade700,
                                     ),
                                   ),
                                 ),
-                                Expanded(
-                                  child: Divider(
-                                    color: Colors.grey.shade300,
+                              ),
+
+                              const SizedBox(height: 14),
+
+                              // TOMBOL MASUK
+                              SizedBox(
+                                width: double.infinity,
+                                height: 40,
+                                child: ElevatedButton(
+                                  onPressed: _isLoading ? null : _handleLogin,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: orange,
+                                    foregroundColor: Colors.white,
+                                    disabledBackgroundColor:
+                                        orange.withValues(alpha: 0.6),
+                                    elevation: 4,
+                                    shadowColor:
+                                        orange.withValues(alpha: 0.45),
+                                    padding: EdgeInsets.zero,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
                                   ),
+                                  child: _isLoading
+                                      ? const SizedBox(
+                                          height: 18,
+                                          width: 18,
+                                          child: CircularProgressIndicator(
+                                            color: Colors.white,
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : Text(
+                                          'Masuk',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
                                 ),
-                              ],
-                            ),
+                              ),
 
-                            const SizedBox(height: 10),
+                              const SizedBox(height: 8),
 
-                            // LOGIN GOOGLE
-                            _googleButton(),
+                              // PEMBATAS ATAU
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Divider(
+                                      color: Colors.grey.shade300,
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    child: Text(
+                                      'ATAU',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Divider(
+                                      color: Colors.grey.shade300,
+                                    ),
+                                  ),
+                                ],
+                              ),
 
-                            const SizedBox(height: 11),
+                              const SizedBox(height: 8),
 
-                            // BELUM PUNYA AKUN? DAFTAR
-                            _registerLink(),
-                          ],
+                              // LOGIN GOOGLE
+                              _googleButton(),
+
+                              const SizedBox(height: 10),
+
+                              // LINK REGISTER
+                              _registerLink(),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
