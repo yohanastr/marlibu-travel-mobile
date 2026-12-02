@@ -1,6 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import '../../providers/notification_provider.dart';
 import 'notifikasi_screen.dart';
 import 'private_trip_screen.dart';
 import 'ai_assistant_screen.dart';
@@ -32,6 +33,17 @@ class _HomeScreenState extends State<HomeScreen> {
     'Surabaya',
     'Bali',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Mulai cek notifikasi belum dibaca untuk badge di ikon lonceng
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<NotificationProvider>().startPolling();
+      }
+    });
+  }
 
   Future<void> _pilihTanggal() async {
     final DateTime? picked = await showDatePicker(
@@ -102,20 +114,36 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Row(
                     children: [
-                      IconButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const NotifikasiScreen(),
+                      // LONCENG NOTIFIKASI + BULATAN MERAH BELUM DIBACA
+                      Consumer<NotificationProvider>(
+                        builder: (context, notif, _) {
+                          return Badge(
+                            isLabelVisible: notif.hasUnread,
+                            smallSize: 10,
+                            backgroundColor: Colors.red,
+                            offset: const Offset(-8, 8),
+                            child: IconButton(
+                              onPressed: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const NotifikasiScreen(),
+                                  ),
+                                );
+                                // Sinkronkan badge setelah kembali dari layar notifikasi
+                                if (!context.mounted) return;
+                                context
+                                    .read<NotificationProvider>()
+                                    .refresh();
+                              },
+                              icon: const Icon(
+                                Icons.notifications_none_rounded,
+                                color: Colors.black87,
+                                size: 26,
+                              ),
                             ),
                           );
                         },
-                        icon: const Icon(
-                          Icons.notifications_none_rounded,
-                          color: Colors.black87,
-                          size: 26,
-                        ),
                       ),
                       IconButton(
                         onPressed: () =>

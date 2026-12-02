@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/notification_provider.dart';
 
 // Halaman bagian Splash & Auth
 import 'screens/splash/splash_screen.dart';
@@ -46,6 +47,9 @@ class MyApp extends StatelessWidget {
         // Daftarkan AuthProvider di sini
         ChangeNotifierProvider(create: (_) => AuthProvider()),
 
+        // Jumlah notifikasi belum dibaca (badge di ikon lonceng)
+        ChangeNotifierProvider(create: (_) => NotificationProvider()),
+
         // Jika nanti ada provider lain (seperti BookingProvider), tambahkan di bawahnya:
         // ChangeNotifierProvider(create: (_) => BookingProvider()),
       ],
@@ -71,7 +75,7 @@ class MyApp extends StatelessWidget {
             return OtpVerificationScreen(email: email);
           },
 
-          // PERBAIKAN: email & resetToken diambil dari arguments route
+          // email & resetToken diambil dari arguments route
           '/kata-sandi-baru': (context) {
             final args = ModalRoute.of(context)?.settings.arguments;
             final map = args is Map ? args : <dynamic, dynamic>{};
