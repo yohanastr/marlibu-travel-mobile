@@ -15,6 +15,7 @@ class DetailPembayaranScreen extends StatefulWidget {
   final double? amount;
   final int? paymentId;
   final String? authToken;
+  final String? kodeBooking;
 
   const DetailPembayaranScreen({
     super.key,
@@ -24,6 +25,7 @@ class DetailPembayaranScreen extends StatefulWidget {
     this.amount,
     this.paymentId,
     this.authToken,
+    this.kodeBooking,
   });
 
   @override
@@ -80,8 +82,7 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
     return null;
   }
 
-  // DIPERBAIKI: Future> -> Future<Map<String, String>>
-  Future<Map<String, String>> _buildHeaders({bool includeJson = true}) async {
+ Future<Map<String, String>> _buildHeaders({bool includeJson = true}) async {
     final token = await _resolveAuthToken();
     return <String, String>{
       if (includeJson) 'Content-Type': 'application/json',

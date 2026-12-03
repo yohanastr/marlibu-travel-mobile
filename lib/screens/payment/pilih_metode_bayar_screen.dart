@@ -9,6 +9,7 @@ class PilihMetodeBayarScreen extends StatefulWidget {
   final double? amount;
   final int? paymentId;
   final String? authToken;
+  final String? kodeBooking;
 
   const PilihMetodeBayarScreen({
     super.key,
@@ -17,6 +18,7 @@ class PilihMetodeBayarScreen extends StatefulWidget {
     this.amount,
     this.paymentId,
     this.authToken,
+    this.kodeBooking,
   });
 
   @override
@@ -42,6 +44,7 @@ class _PilihMetodeBayarScreenState extends State<PilihMetodeBayarScreen> {
           amount: widget.amount,
           paymentId: widget.paymentId,
           authToken: widget.authToken,
+          kodeBooking: widget.kodeBooking,
         ),
       ),
     );

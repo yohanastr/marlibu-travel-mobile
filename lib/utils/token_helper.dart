@@ -1,7 +1,9 @@
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 class TokenHelper {
-  static const _tokenKey = 'jwt_token';
+  // Samakan dengan AuthProvider
+  static const _tokenKey = 'auth_token';
 
   // Simpan token
   static Future<void> saveToken(String token) async {
