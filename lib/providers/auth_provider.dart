@@ -44,8 +44,14 @@ class AuthProvider extends ChangeNotifier {
     return _handleAuth(() => _authService.login(identifier, password));
   }
 
+  /// Dipakai di Android (tombol Google buatan sendiri).
   Future<bool> loginWithGoogle() {
     return _handleAuth(() => _authService.loginWithGoogle());
+  }
+
+  /// Dipakai di web: idToken datang dari tombol resmi Google.
+  Future<bool> loginWithGoogleToken(String idToken) {
+    return _handleAuth(() => _authService.loginWithGoogleIdToken(idToken));
   }
 
   /// Register tidak otomatis login; return true kalau pendaftaran berhasil.
@@ -79,6 +85,9 @@ class AuthProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_userKey);
+
+    // Bersihkan juga status Google Sign-In milik plugin.
+    await _authService.signOutGoogle();
 
     _token = null;
     _user = null;
@@ -116,7 +125,8 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<bool> _saveSession(dynamic data) async {
-    final map = data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+    final map =
+        data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
     final inner = map['data'] is Map
         ? Map<String, dynamic>.from(map['data'] as Map)
         : map;

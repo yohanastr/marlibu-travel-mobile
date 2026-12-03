@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/google_auth_button.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -342,6 +343,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  // Android: tombol Google buatan sendiri.
   Future<void> handleGoogleSignIn() async {
     // Kalau parent memberi callback sendiri, pakai itu.
     if (widget.onGoogleSignIn != null) {
@@ -378,61 +380,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
     Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
   }
 
+  // Web: token dari tombol resmi Google.
+  Future<void> handleGoogleToken(String idToken) async {
+    if (_loading) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() => _loading = true);
+
+    final auth = context.read<AuthProvider>();
+    final ok = await auth.loginWithGoogleToken(idToken);
+
+    if (!mounted) return;
+    setState(() => _loading = false);
+
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(auth.errorMessage ?? 'Google Sign-In gagal'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
+  }
+
+  // Android: tombol buatan sendiri. Web: tombol resmi Google.
   Widget googleButton() {
-    return Container(
-      width: double.infinity,
-      height: 40,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.10),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: OutlinedButton(
-        onPressed: _loading ? null : handleGoogleSignIn,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black87,
-          side: BorderSide(
-            color: Colors.grey.shade400,
-            width: 1.0,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'G',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF4285F4),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                'Daftar dengan Google',
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-                style: GoogleFonts.poppins(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.black87,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return GoogleAuthButton(
+      label: 'Daftar dengan Google',
+      loading: _loading,
+      onPressed: handleGoogleSignIn,
+      onIdToken: handleGoogleToken,
     );
   }
 

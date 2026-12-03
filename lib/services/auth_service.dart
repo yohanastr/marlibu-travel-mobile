@@ -9,15 +9,20 @@ class AuthService {
   static const String _webClientId =
       '1045705851612-74p7jeshlrmcqvc9oh8qir63r6n6e4to.apps.googleusercontent.com';
 
-  static bool _isGoogleInitialized = false;
+  static Future<void>? _googleInitFuture;
 
-  Future<void> _ensureGoogleInitialized() async {
-    if (!_isGoogleInitialized) {
-      await GoogleSignIn.instance.initialize(
-        serverClientId: _webClientId,
-      );
-      _isGoogleInitialized = true;
-    }
+  /// Aman dipanggil berulang dari mana saja (login Android maupun tombol web).
+  static Future<void> ensureGoogleInitialized() {
+    return _googleInitFuture ??= GoogleSignIn.instance
+        .initialize(
+      // Web wajib clientId; Android cukup serverClientId.
+      clientId: kIsWeb ? _webClientId : null,
+      serverClientId: kIsWeb ? null : _webClientId,
+    )
+        .catchError((Object e) {
+      _googleInitFuture = null;
+      throw e;
+    });
   }
 
   Future<Map<String, dynamic>> _post(
@@ -77,9 +82,23 @@ class AuthService {
     });
   }
 
+  /// Dipakai di web: idToken didapat dari tombol resmi Google (GoogleAuthButton).
+  Future<Map<String, dynamic>> loginWithGoogleIdToken(String idToken) {
+    return _post('/auth/mobile/google', {'idToken': idToken});
+  }
+
+  /// Dipakai di Android (tombol buatan sendiri).
   Future<Map<String, dynamic>> loginWithGoogle() async {
+    // Di web, login dipicu tombol resmi Google, bukan method ini.
+    if (kIsWeb) {
+      return {
+        'success': false,
+        'message': 'Gunakan tombol Google pada halaman ini.',
+      };
+    }
+
     try {
-      await _ensureGoogleInitialized();
+      await ensureGoogleInitialized();
       await GoogleSignIn.instance.signOut();
 
       final GoogleSignInAccount account =
@@ -96,7 +115,7 @@ class AuthService {
         };
       }
 
-      return await _post('/auth/mobile/google', {'idToken': idToken});
+      return await loginWithGoogleIdToken(idToken);
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) {
         return {'success': false, 'message': 'Login Google dibatalkan.'};
@@ -112,6 +131,19 @@ class AuthService {
         'success': false,
         'message': 'Gagal masuk dengan Google ($e)',
       };
+    }
+  }
+
+  /// Membersihkan status Google Sign-In milik plugin saat logout.
+  /// Aman dipanggil kapan saja; kegagalan diabaikan supaya logout tidak macet.
+  Future<void> signOutGoogle() async {
+    try {
+      await Future(() async {
+        await ensureGoogleInitialized();
+        await GoogleSignIn.instance.signOut();
+      }).timeout(const Duration(seconds: 3));
+    } catch (e) {
+      debugPrint('Google signOut diabaikan: $e');
     }
   }
 

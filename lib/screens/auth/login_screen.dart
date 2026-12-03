@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/google_auth_button.dart';
 import 'lupa_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -131,7 +132,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // LOGIN GOOGLE
+  // LOGIN GOOGLE (Android: tombol buatan sendiri)
 
   Future<void> _handleGoogleSignIn() async {
     FocusScope.of(context).unfocus();
@@ -159,6 +160,46 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           );
         }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Login Google gagal: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  // LOGIN GOOGLE (Web: token dari tombol resmi Google)
+
+  Future<void> _handleGoogleToken(String idToken) async {
+    if (_isLoading) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() => _isLoading = true);
+
+    try {
+      final auth = context.read<AuthProvider>();
+      final ok = await auth.loginWithGoogleToken(idToken);
+
+      if (!mounted) return;
+
+      if (ok) {
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          '/main',
+          (route) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(auth.errorMessage ?? 'Login Google gagal'),
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -284,58 +325,14 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   // TOMBOL GOOGLE
+  // Android: tombol buatan sendiri. Web: tombol resmi Google.
 
   Widget _googleButton() {
-    return Container(
-      width: double.infinity,
-      height: 40,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.10),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: OutlinedButton(
-        onPressed: _isLoading ? null : _handleGoogleSignIn,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black87,
-          side: BorderSide(
-            color: Colors.grey.shade400,
-            width: 1.0,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          padding: EdgeInsets.zero,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              'G',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF4285F4),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              'Masuk dengan Google',
-              style: GoogleFonts.poppins(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-                color: Colors.black87,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return GoogleAuthButton(
+      label: 'Masuk dengan Google',
+      loading: _isLoading,
+      onPressed: _handleGoogleSignIn,
+      onIdToken: _handleGoogleToken,
     );
   }
 
