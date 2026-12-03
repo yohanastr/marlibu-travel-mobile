@@ -1,18 +1,39 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../models/schedule_model.dart';
 import 'pilih_kursi_screen.dart';
 
+typedef HeaderMap = Map<String, String>;
+
 class DetailPerjalananScreen extends StatefulWidget {
-  const DetailPerjalananScreen({super.key});
+  final ScheduleModel schedule;
+  final String? origin;
+  final String? destination;
+  final String? date;
+
+  const DetailPerjalananScreen({
+    super.key,
+    required this.schedule,
+    this.origin,
+    this.destination,
+    this.date,
+  });
 
   @override
   State<DetailPerjalananScreen> createState() => _DetailPerjalananScreenState();
 }
 
 class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
+  static const String _baseUrl = 'http://localhost:5001/api';
+
   final TextEditingController _keberangkatanController = TextEditingController();
   final TextEditingController _kedatanganController = TextEditingController();
+  final Set<String> _kursiTerisi = {};
+  bool _hasFetchedSeats = false;
 
   bool get _isFormValid =>
       _keberangkatanController.text.trim().isNotEmpty &&
@@ -23,6 +44,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
     super.initState();
     _keberangkatanController.addListener(() => setState(() {}));
     _kedatanganController.addListener(() => setState(() {}));
+    _loadBookedSeatsCount();
   }
 
   @override
@@ -32,9 +54,361 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
     super.dispose();
   }
 
-  void _handlePilihKursi() {
+  Future<String> _resolveToken() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in ['token', 'auth_token', 'access_token', 'jwt_token', 'user_token']) {
+        final saved = prefs.getString(key)?.trim();
+        if (saved != null && saved.isNotEmpty) {
+          return saved.replaceFirst(RegExp(r'^Bearer\s+', caseSensitive: false), '');
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  Future<HeaderMap> _headers() async {
+    final headers = HeaderMap.from({
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    });
+    final token = await _resolveToken();
+    if (token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
+
+  String _normalizeKey(dynamic value) {
+    return (value ?? '')
+        .toString()
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'\s+'), ' ');
+  }
+
+  (String, String) _extractScheduleDateTimeKeys(Map source) {
+    final rawDt = (source['departure_datetime'] ??
+            source['departureDatetime'] ??
+            source['schedule_datetime'] ??
+            source['datetime'] ??
+            '')
+        .toString()
+        .trim();
+
+    final datePart = (source['departure_date'] ??
+            source['departureDate'] ??
+            source['tanggal_berangkat'] ??
+            source['date'] ??
+            '')
+        .toString()
+        .trim();
+
+    final timePart = (source['departure_time'] ??
+            source['departureTime'] ??
+            source['jam_berangkat'] ??
+            source['time'] ??
+            '')
+        .toString()
+        .trim();
+
+    String dateKey = '';
+    String timeKey = '';
+
+    final parsedFromDt = DateTime.tryParse(rawDt.replaceFirst(' ', 'T'));
+    if (parsedFromDt != null) {
+      final y = parsedFromDt.year.toString().padLeft(4, '0');
+      final m = parsedFromDt.month.toString().padLeft(2, '0');
+      final d = parsedFromDt.day.toString().padLeft(2, '0');
+      final hh = parsedFromDt.hour.toString().padLeft(2, '0');
+      final mm = parsedFromDt.minute.toString().padLeft(2, '0');
+      dateKey = '$y-$m-$d';
+      timeKey = '$hh:$mm';
+    } else if (rawDt.isNotEmpty) {
+      final cleanedDt = rawDt.toLowerCase().replaceAll('t', ' ');
+      final parts = cleanedDt.split(RegExp(r'\s+'));
+      if (parts.isNotEmpty && parts[0].length >= 8) {
+        dateKey = parts[0];
+      }
+      if (parts.length > 1 && parts[1].length >= 4) {
+        final hm = parts[1].split(':');
+        if (hm.length >= 2) {
+          timeKey = '${hm[0].padLeft(2, '0')}:${hm[1].substring(0, 2)}';
+        }
+      }
+    }
+
+    if (dateKey.isEmpty && datePart.isNotEmpty) {
+      final parsedDate = DateTime.tryParse(datePart);
+      if (parsedDate != null) {
+        final y = parsedDate.year.toString().padLeft(4, '0');
+        final m = parsedDate.month.toString().padLeft(2, '0');
+        final d = parsedDate.day.toString().padLeft(2, '0');
+        dateKey = '$y-$m-$d';
+      } else if (datePart.length >= 8) {
+        dateKey = datePart.substring(0, 10);
+      }
+    }
+
+    if (timeKey.isEmpty && timePart.isNotEmpty) {
+      final hm = timePart.split(':');
+      if (hm.length >= 2) {
+        timeKey = '${hm[0].padLeft(2, '0')}:${hm[1].substring(0, 2)}';
+      }
+    }
+
+    final dateTimeKey = (dateKey.isNotEmpty && timeKey.isNotEmpty)
+        ? '$dateKey $timeKey'
+        : dateKey;
+    return (dateKey, dateTimeKey);
+  }
+
+  Map _mergeScheduleContext(Map item) {
+    final merged = Map<dynamic, dynamic>.from(item);
+    for (final nestedKey in ['schedule', 'jadwal', 'booking', 'trip']) {
+      if (item[nestedKey] is Map) {
+        merged.addAll(item[nestedKey] as Map);
+      }
+    }
+    if (item['vehicle'] is Map) {
+      final vMap = item['vehicle'] as Map;
+      merged['vehicle_id'] ??= vMap['id'] ?? vMap['vehicle_id'];
+      merged['vehicle_name'] ??= vMap['name'] ?? vMap['vehicle_name'] ?? vMap['armada'];
+    }
+    return merged;
+  }
+
+  bool _matchesCurrentScheduleContext(Map rawItem) {
+    final item = _mergeScheduleContext(rawItem);
+    final dyn = widget.schedule as dynamic;
+
+    final int targetScheduleId = widget.schedule.id;
+    final dynamic rawScheduleId =
+        item['schedule_id'] ?? item['scheduleId'] ?? item['jadwal_id'];
+    if (targetScheduleId > 0 &&
+        rawScheduleId != null &&
+        rawScheduleId.toString().trim().isNotEmpty) {
+      final parsedId = int.tryParse(rawScheduleId.toString().trim());
+      if (parsedId != null && parsedId != targetScheduleId) {
+        return false;
+      }
+    }
+
+    dynamic targetVehicleId;
+    String targetVehicleName = '';
+    try {
+      targetVehicleId = dyn?.vehicleId ??
+          dyn?.vehicle_id ??
+          dyn?.armadaId ??
+          dyn?.armada_id ??
+          dyn?.vehicle?.id;
+      targetVehicleName = _normalizeKey(
+        dyn?.vehicleName ??
+            dyn?.vehicle_name ??
+            dyn?.armada ??
+            dyn?.vehicle?.name ??
+            dyn?.vehicle?.vehicleName,
+      );
+    } catch (_) {}
+
+    final dynamic itemVehicleId =
+        item['vehicle_id'] ?? item['vehicleId'] ?? item['armada_id'];
+    if (targetVehicleId != null &&
+        targetVehicleId.toString().trim().isNotEmpty &&
+        itemVehicleId != null &&
+        itemVehicleId.toString().trim().isNotEmpty) {
+      if (targetVehicleId.toString().trim() != itemVehicleId.toString().trim()) {
+        return false;
+      }
+    }
+
+    final itemVehicleName = _normalizeKey(
+      item['vehicle_name'] ?? item['vehicleName'] ?? item['armada'] ?? item['name'],
+    );
+    if (targetVehicleName.isNotEmpty &&
+        itemVehicleName.isNotEmpty &&
+        targetVehicleName != itemVehicleName) {
+      return false;
+    }
+
+    final targetOrigin = _normalizeKey(
+      widget.schedule.origin.isNotEmpty ? widget.schedule.origin : widget.origin,
+    );
+    final targetDest = _normalizeKey(
+      widget.schedule.destination.isNotEmpty
+          ? widget.schedule.destination
+          : widget.destination,
+    );
+
+    final itemOrigin = _normalizeKey(
+      item['origin_city'] ?? item['originCity'] ?? item['origin'] ?? item['asal'],
+    );
+    final itemDest = _normalizeKey(
+      item['destination_city'] ??
+          item['destinationCity'] ??
+          item['destination'] ??
+          item['tujuan'],
+    );
+
+    if (targetOrigin.isNotEmpty &&
+        itemOrigin.isNotEmpty &&
+        targetOrigin != itemOrigin) {
+      return false;
+    }
+    if (targetDest.isNotEmpty && itemDest.isNotEmpty && targetDest != itemDest) {
+      return false;
+    }
+
+    final targetPool = <dynamic, dynamic>{
+      'departure_date': widget.schedule.departureDate.isNotEmpty
+          ? widget.schedule.departureDate
+          : widget.date,
+      'departure_time': widget.schedule.departureTime,
+    };
+    try {
+      targetPool['departure_datetime'] =
+          dyn?.departureDatetime ?? dyn?.departure_datetime;
+    } catch (_) {}
+
+    final (targetDate, targetDateTime) = _extractScheduleDateTimeKeys(targetPool);
+    final (itemDate, itemDateTime) = _extractScheduleDateTimeKeys(item);
+
+    if (targetDateTime.contains(' ') && itemDateTime.contains(' ')) {
+      if (targetDateTime != itemDateTime) {
+        return false;
+      }
+    } else if (targetDate.isNotEmpty && itemDate.isNotEmpty) {
+      if (targetDate != itemDate) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  void _extractSeatsFromNode(dynamic node, Set<String> target) {
+    if (node == null) return;
+    if (node is List) {
+      for (final item in node) {
+        if (item is Map && !_matchesCurrentScheduleContext(item)) {
+          continue;
+        }
+        _extractSeatsFromNode(item, target);
+      }
+      return;
+    }
+    if (node is int) {
+      if (node > 0) target.add(node.toString());
+      return;
+    }
+    if (node is String) {
+      final cleaned = node.trim();
+      if (cleaned.isEmpty) return;
+      for (final match in RegExp(r'\d+').allMatches(cleaned)) {
+        target.add(int.parse(match.group(0)!).toString());
+      }
+      return;
+    }
+    if (node is Map) {
+      if (!_matchesCurrentScheduleContext(node)) {
+        return;
+      }
+
+      final status = (node['status'] ??
+              node['booking_status'] ??
+              node['payment_status'] ??
+              node['seat_status'] ??
+              '')
+          .toString()
+          .toLowerCase();
+      final isInactive = status == 'cancelled' ||
+          status == 'canceled' ||
+          status == 'rejected' ||
+          status == 'ditolak' ||
+          status == 'dibatalkan' ||
+          status == 'refunded' ||
+          status == 'available' ||
+          status == 'tersedia' ||
+          status == 'kosong';
+
+      for (final key in [
+        'booked_seats',
+        'occupied_seats',
+        'unavailable_seats',
+        'taken_seats',
+        'seats',
+        'seat_numbers',
+        'bookings',
+        'data',
+      ]) {
+        if (node.containsKey(key) && node[key] != null) {
+          _extractSeatsFromNode(node[key], target);
+        }
+      }
+      for (final key in ['seat_number', 'seat', 'nomor_kursi', 'no_kursi']) {
+        if (node.containsKey(key) && node[key] != null && !isInactive) {
+          _extractSeatsFromNode(node[key], target);
+        }
+      }
+    }
+  }
+
+  Future<void> _loadBookedSeatsCount() async {
+    final int scheduleId = widget.schedule.id;
+    if (scheduleId <= 0) return;
+
+    final foundSeats = <String>{};
+    final headers = await _headers();
+
+    try {
+      final response = await http
+          .get(Uri.parse('$_baseUrl/schedules/$scheduleId/seats'), headers: headers)
+          .timeout(const Duration(seconds: 6));
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final decoded = jsonDecode(response.body);
+        final payload = decoded is Map && decoded.containsKey('data')
+            ? decoded['data']
+            : decoded;
+        _extractSeatsFromNode(payload, foundSeats);
+      }
+    } catch (_) {}
+
+    if (!mounted) return;
+    setState(() {
+      _kursiTerisi
+        ..clear()
+        ..addAll(foundSeats);
+      _hasFetchedSeats = true;
+    });
+  }
+
+  String _cityCode(String city) {
+    final c = city.trim();
+    if (c.isEmpty) return 'TRV';
+    return c.length <= 3 ? c.toUpperCase() : c.substring(0, 3).toUpperCase();
+  }
+
+  String _formatRupiah(double amount) {
+    final s = amount.round().toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return 'Rp ${buf.toString()}';
+  }
+
+  String _formatKursiTersedia(ScheduleModel s) {
+    final int total = s.totalSeats > 0 ? s.totalSeats : 11;
+    final int avail = _hasFetchedSeats
+        ? (total - _kursiTerisi.length).clamp(0, total)
+        : (s.availableSeats < 0 ? 0 : s.availableSeats).clamp(0, total);
+    return '$avail Dari $total';
+  }
+
+  Future<void> _handlePilihKursi() async {
     if (!_isFormValid) {
-      // Hapus snackbar sebelumnya jika user menekan tombol berkali-kali
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -56,9 +430,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
           ),
           backgroundColor: const Color(0xFFE53E3E),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           duration: const Duration(seconds: 2),
         ),
@@ -66,14 +438,39 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
       return;
     }
 
-    Navigator.push(
+    await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const PilihKursiScreen()),
+      MaterialPageRoute(
+        builder: (_) => PilihKursiScreen(
+          schedule: widget.schedule,
+          titikKeberangkatan: _keberangkatanController.text.trim(),
+          titikKedatangan: _kedatanganController.text.trim(),
+        ),
+      ),
     );
+    if (mounted) {
+      _loadBookedSeatsCount();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = widget.schedule;
+    final origin = s.origin.isNotEmpty
+        ? s.origin
+        : ((widget.origin ?? '').isNotEmpty ? widget.origin! : 'Keberangkatan');
+    final dest = s.destination.isNotEmpty
+        ? s.destination
+        : ((widget.destination ?? '').isNotEmpty
+            ? widget.destination!
+            : 'Tujuan');
+    final depTime = s.departureTime.isNotEmpty ? s.departureTime : '-';
+    final arrTime = s.arrivalTime.isNotEmpty ? s.arrivalTime : '-';
+    final date = s.departureDate.isNotEmpty
+        ? s.departureDate
+        : ((widget.date ?? '').isNotEmpty ? widget.date! : '-');
+    final kursi = _formatKursiTersedia(s);
+
     return Scaffold(
       backgroundColor: const Color(0xFFFAFAFA),
       appBar: AppBar(
@@ -94,11 +491,10 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // CARD HEADER RUTE
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
@@ -106,7 +502,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
+                    color: Colors.black.withValues(alpha: 0.06),
                     spreadRadius: 2,
                     blurRadius: 15,
                     offset: const Offset(0, 6),
@@ -119,7 +515,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                   Column(
                     children: [
                       Text(
-                        '06:00',
+                        depTime,
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
@@ -128,7 +524,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'JKT',
+                        _cityCode(origin),
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
@@ -137,7 +533,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Jakarta',
+                        origin,
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.w500,
                           fontSize: 12,
@@ -148,11 +544,11 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                   ),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                       child: Column(
                         children: [
                           Text(
-                            '8 Jam',
+                            s.durationText,
                             style: GoogleFonts.poppins(
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
@@ -174,7 +570,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                                 child: Divider(color: Colors.white, thickness: 2.5),
                               ),
                               const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 6.0),
+                                padding: EdgeInsets.symmetric(horizontal: 6),
                                 child: Icon(
                                   LucideIcons.car,
                                   color: Color(0xFF3182CE),
@@ -196,7 +592,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '10 September 2026',
+                            date,
                             style: GoogleFonts.poppins(
                               fontWeight: FontWeight.w600,
                               fontSize: 11,
@@ -210,7 +606,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                   Column(
                     children: [
                       Text(
-                        '14:00',
+                        arrTime,
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
@@ -219,7 +615,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'YGY',
+                        _cityCode(dest),
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
@@ -228,7 +624,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Yogyakarta',
+                        dest,
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.w500,
                           fontSize: 12,
@@ -240,46 +636,31 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                 ],
               ),
             ),
-
             const SizedBox(height: 22),
-
-            // INPUT TITIK KEBERANGKATAN
             _buildInputCard(
               icon: const Icon(LucideIcons.mapPin, color: Color(0xFFE53E3E), size: 28),
               label: 'Titik Keberangkatan',
               controller: _keberangkatanController,
             ),
-
             const SizedBox(height: 18),
-
-            // INPUT TITIK KEDATANGAN
             _buildInputCard(
               icon: const Icon(LucideIcons.flag, color: Color(0xFFE53E3E), size: 28),
               label: 'Titik Kedatangan',
               controller: _kedatanganController,
             ),
-
             const SizedBox(height: 18),
-
-            // CARD KURSI TERSEDIA
             _buildInfoCard(
               icon: const Icon(LucideIcons.armchair, color: Color(0xFF718096), size: 28),
               label: 'Kursi Tersedia',
-              value: '5 Dari 7',
+              value: kursi,
             ),
-
             const SizedBox(height: 18),
-
-            // CARD DURASI PERJALANAN
             _buildInfoCard(
               icon: const Icon(LucideIcons.timer, color: Color(0xFFED64A6), size: 28),
               label: 'Durasi Perjalanan',
-              value: '8 Jam',
+              value: s.durationText,
             ),
-
             const SizedBox(height: 45),
-
-            // HARGA PERORANG
             Align(
               alignment: Alignment.centerRight,
               child: Container(
@@ -289,7 +670,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.06),
+                      color: Colors.black.withValues(alpha: 0.06),
                       spreadRadius: 2,
                       blurRadius: 15,
                       offset: const Offset(0, 6),
@@ -308,7 +689,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Rp 185.000',
+                      _formatRupiah(s.price),
                       style: GoogleFonts.poppins(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -319,10 +700,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                 ),
               ),
             ),
-
             const SizedBox(height: 24),
-
-            // TOMBOL PILIH KURSI (TETAP BISA DIKLIK UNTUK VALIDASI)
             SizedBox(
               height: 52,
               child: ElevatedButton(
@@ -331,9 +709,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                       ? const Color(0xFFFF8A3D)
                       : const Color(0xFFD1D5DB),
                   elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
                 onPressed: _handlePilihKursi,
                 child: Text(
@@ -365,7 +741,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             spreadRadius: 2,
             blurRadius: 15,
             offset: const Offset(0, 5),
@@ -401,7 +777,6 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                     hintStyle: GoogleFonts.poppins(
                       fontSize: 13,
                       color: Colors.grey.shade400,
-                      fontWeight: FontWeight.normal,
                     ),
                     isDense: true,
                     contentPadding: EdgeInsets.zero,
@@ -428,7 +803,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             spreadRadius: 2,
             blurRadius: 15,
             offset: const Offset(0, 5),
