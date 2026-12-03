@@ -70,6 +70,20 @@ class _CariTravelScreenState extends State<CariTravelScreen> {
   String _normalizeDateKey(String? raw) {
     final text = (raw ?? '').trim();
     if (text.isEmpty) return '';
+
+    final isoMatch = RegExp(r'(\d{4})-(\d{2})-(\d{2})').firstMatch(text);
+    if (isoMatch != null) {
+      return '${isoMatch.group(1)}-${isoMatch.group(2)}-${isoMatch.group(3)}';
+    }
+
+    final dmyMatch = RegExp(r'^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$').firstMatch(text);
+    if (dmyMatch != null) {
+      final d = dmyMatch.group(1)!.padLeft(2, '0');
+      final m = dmyMatch.group(2)!.padLeft(2, '0');
+      final y = dmyMatch.group(3)!;
+      return '$y-$m-$d';
+    }
+
     final parsed = DateTime.tryParse(text);
     if (parsed != null) {
       final y = parsed.year.toString().padLeft(4, '0');
@@ -77,10 +91,7 @@ class _CariTravelScreenState extends State<CariTravelScreen> {
       final d = parsed.day.toString().padLeft(2, '0');
       return '$y-$m-$d';
     }
-    final isoMatch = RegExp(r'(\d{4})-(\d{2})-(\d{2})').firstMatch(text);
-    if (isoMatch != null) {
-      return '${isoMatch.group(1)}-${isoMatch.group(2)}-${isoMatch.group(3)}';
-    }
+
     return text.toLowerCase();
   }
 
@@ -221,6 +232,15 @@ class _CariTravelScreenState extends State<CariTravelScreen> {
     }
 
     if (schedules.isEmpty) {
+      final originLabel =
+          (widget.origin ?? '').trim().isEmpty ? '-' : widget.origin!.trim();
+      final destinationLabel =
+          (widget.destination ?? '').trim().isEmpty
+              ? '-'
+              : widget.destination!.trim();
+      final dateLabel =
+          (widget.date ?? '').trim().isEmpty ? '-' : widget.date!.trim();
+
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -228,7 +248,7 @@ class _CariTravelScreenState extends State<CariTravelScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Tidak ada jadwal untuk rute & tanggal yang dipilih.',
+                'Tidak ada jadwal untuk rute $originLabel -> $destinationLabel ($dateLabel).',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 14,

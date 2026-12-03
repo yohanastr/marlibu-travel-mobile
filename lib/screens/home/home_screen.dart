@@ -78,6 +78,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return '$hari ${bulan[date.month - 1]} ${date.year}';
   }
 
+  String? _formatTanggalApi(DateTime? date) {
+    if (date == null) return null;
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
   @override
   Widget build(BuildContext context) {
     // Navbar ditangani oleh MainNavigation.
@@ -247,8 +255,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _buildDropdownKota(
                       hint: 'Pilih Kota Tujuan',
                       value: _kotaTujuan,
-                      onChanged: (val) => setState(() => _kotaTujuan = val,
-                      ),
+                      onChanged: (val) => setState(() => _kotaTujuan = val),
                     ),
 
                     const SizedBox(height: 10),
@@ -314,7 +321,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => const CariTravelScreen(),
+                                builder: (_) => CariTravelScreen(
+                                  origin: _kotaAsal,
+                                  destination: _kotaTujuan,
+                                  date: _formatTanggalApi(_tanggalBerangkat),
+                                ),
                               ),
                             );
                           },

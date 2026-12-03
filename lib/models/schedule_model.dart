@@ -10,6 +10,7 @@ class ScheduleModel {
   final String durationText;
   final double price;
   final String vehicleName;
+  final String plateNumber;
   final int totalSeats;
   final int availableSeats;
 
@@ -25,6 +26,7 @@ class ScheduleModel {
     required this.durationText,
     required this.price,
     required this.vehicleName,
+    required this.plateNumber,
     required this.totalSeats,
     required this.availableSeats,
   });
@@ -60,6 +62,33 @@ class ScheduleModel {
       return timeRaw.length >= 5 ? timeRaw.substring(0, 5) : timeRaw;
     }
     return rawDateTime;
+  }
+
+  static String _extractPlateNumber(Map<String, dynamic> json) {
+    final nested = json['vehicle'] is Map
+        ? Map<String, dynamic>.from(json['vehicle'] as Map)
+        : (json['unit'] is Map
+            ? Map<String, dynamic>.from(json['unit'] as Map)
+            : (json['armada'] is Map
+                ? Map<String, dynamic>.from(json['armada'] as Map)
+                : const <String, dynamic>{}));
+
+    for (final key in [
+      'plate_number',
+      'plateNumber',
+      'plat_nomor',
+      'platNomor',
+      'license_plate',
+      'licensePlate',
+      'vehicle_plate',
+      'no_polisi',
+    ]) {
+      final val = json[key] ?? nested[key];
+      if (val != null && val.toString().trim().isNotEmpty) {
+        return val.toString().trim();
+      }
+    }
+    return '';
   }
 
   factory ScheduleModel.fromJson(Map<String, dynamic> json) {
@@ -142,6 +171,7 @@ class ScheduleModel {
       vehicleName:
           (json['vehicle_name'] ?? json['armada'] ?? 'Armada Travel')
               .toString(),
+      plateNumber: _extractPlateNumber(json),
       totalSeats: seats,
       availableSeats: available,
     );

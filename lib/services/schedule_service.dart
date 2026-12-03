@@ -5,6 +5,26 @@ import '../models/schedule_model.dart';
 import 'api_config.dart';
 
 class ScheduleService {
+  String? _normalizeDateQuery(String? raw) {
+    final text = (raw ?? '').trim();
+    if (text.isEmpty) return null;
+
+    final isoMatch = RegExp(r'(\d{4})-(\d{2})-(\d{2})').firstMatch(text);
+    if (isoMatch != null) {
+      return '${isoMatch.group(1)}-${isoMatch.group(2)}-${isoMatch.group(3)}';
+    }
+
+    final dmyMatch = RegExp(r'^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$').firstMatch(text);
+    if (dmyMatch != null) {
+      final d = dmyMatch.group(1)!.padLeft(2, '0');
+      final m = dmyMatch.group(2)!.padLeft(2, '0');
+      final y = dmyMatch.group(3)!;
+      return '$y-$m-$d';
+    }
+
+    return text;
+  }
+
   Future<List<ScheduleModel>> searchSchedules({
     String? origin,
     String? destination,
@@ -17,8 +37,9 @@ class ScheduleService {
     if (destination != null && destination.trim().isNotEmpty) {
       query['destination'] = destination.trim();
     }
-    if (date != null && date.trim().isNotEmpty) {
-      query['date'] = date.trim();
+    final normalizedDate = _normalizeDateQuery(date);
+    if (normalizedDate != null && normalizedDate.isNotEmpty) {
+      query['date'] = normalizedDate;
     }
 
     final uri = Uri.parse('${ApiConfig.baseUrl}/schedules')
@@ -30,10 +51,13 @@ class ScheduleService {
 
     if (res.statusCode >= 200 && res.statusCode < 300) {
       final decoded = jsonDecode(res.body);
-      final List rawList = decoded is List
+      final dynamic rawCandidate = decoded is List
           ? decoded
-          : (decoded['data'] ?? decoded['schedules'] ?? []);
+          : (decoded is Map ? (decoded['data'] ?? decoded['schedules'] ?? const []) : const []);
+      final List<dynamic> rawList = rawCandidate is List ? rawCandidate : const [];
+
       return rawList
+          .whereType()
           .map((e) => ScheduleModel.fromJson(Map<String, dynamic>.from(e)))
           .toList();
     }

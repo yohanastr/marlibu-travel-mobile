@@ -120,8 +120,6 @@ class _PilihKursiScreenState extends State<PilihKursiScreen> {
         .replaceAll(RegExp(r'\s+'), ' ');
   }
 
-  /// Normalisasi tanggal + waktu hingga menit (misal: `2026-12-12 08:12` atau `2026-12-12t08:12`)
-  /// Mengembalikan `(dateKey, dateTimeMinuteKey)`
   (String, String) _extractScheduleDateTimeKeys(Map source) {
     final rawDt = (source['departure_datetime'] ??
             source['departureDatetime'] ??
@@ -225,12 +223,14 @@ class _PilihKursiScreenState extends State<PilihKursiScreen> {
         rawScheduleId != null &&
         rawScheduleId.toString().trim().isNotEmpty) {
       final parsedId = int.tryParse(rawScheduleId.toString().trim());
+      if (parsedId != null && parsedId == targetScheduleId) {
+        return true;
+      }
       if (parsedId != null && parsedId != targetScheduleId) {
         return false;
       }
     }
 
-    // Cocokkan unit / armada jika tersedia di kedua sisi
     dynamic targetVehicleId;
     String targetVehicleName = '';
     try {
@@ -268,7 +268,6 @@ class _PilihKursiScreenState extends State<PilihKursiScreen> {
       return false;
     }
 
-    // Cocokkan rute (asal & tujuan) jika tersedia
     String targetOrigin = '';
     String targetDest = '';
     final targetPool = <dynamic, dynamic>{};
@@ -307,7 +306,6 @@ class _PilihKursiScreenState extends State<PilihKursiScreen> {
       return false;
     }
 
-    // Cocokkan tanggal dan waktu keberangkatan
     final (targetDate, targetDateTime) = _extractScheduleDateTimeKeys(targetPool);
     final (itemDate, itemDateTime) = _extractScheduleDateTimeKeys(item);
 
@@ -419,6 +417,21 @@ class _PilihKursiScreenState extends State<PilihKursiScreen> {
       }
     } catch (_) {}
 
+    if (foundSeats.isEmpty) {
+      try {
+        final bookingsRes = await http
+            .get(Uri.parse('$_baseUrl/bookings'), headers: headers)
+            .timeout(const Duration(seconds: 6));
+        if (bookingsRes.statusCode >= 200 && bookingsRes.statusCode < 300) {
+          final decoded = jsonDecode(bookingsRes.body);
+          final payload = decoded is Map && decoded.containsKey('data')
+              ? decoded['data']
+              : decoded;
+          _extractSeatsFromNode(payload, foundSeats);
+        }
+      } catch (_) {}
+    }
+
     if (!mounted) return;
     setState(() {
       _kursiTerisi
@@ -459,7 +472,6 @@ class _PilihKursiScreenState extends State<PilihKursiScreen> {
     final int total = _totalKursiArmada;
     final List<Widget> rows = [];
 
-    // Baris 1: Kursi 1 di kiri, Driver di kanan
     if (total >= 1) {
       rows.add(
         Row(
@@ -472,7 +484,6 @@ class _PilihKursiScreenState extends State<PilihKursiScreen> {
       );
     }
 
-    // Baris berikutnya: 3 kursi per baris sampai total kursi armada (misal 2..11 untuk Hiace)
     int current = 2;
     while (current <= total) {
       final List<Widget> rowSeats = [];
