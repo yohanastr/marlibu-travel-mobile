@@ -417,20 +417,9 @@ class _PilihKursiScreenState extends State<PilihKursiScreen> {
       }
     } catch (_) {}
 
-    if (foundSeats.isEmpty) {
-      try {
-        final bookingsRes = await http
-            .get(Uri.parse('$_baseUrl/bookings'), headers: headers)
-            .timeout(const Duration(seconds: 6));
-        if (bookingsRes.statusCode >= 200 && bookingsRes.statusCode < 300) {
-          final decoded = jsonDecode(bookingsRes.body);
-          final payload = decoded is Map && decoded.containsKey('data')
-              ? decoded['data']
-              : decoded;
-          _extractSeatsFromNode(payload, foundSeats);
-        }
-      } catch (_) {}
-    }
+    // DIHAPUS: blok cadangan GET /bookings. Endpoint itu khusus admin,
+    // jadi untuk akun pelanggan selalu 403 dan hanya menambah error merah
+    // di Console. Data kursi terisi sudah cukup dari /schedules/{id}/seats.
 
     if (!mounted) return;
     setState(() {
