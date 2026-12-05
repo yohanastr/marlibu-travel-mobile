@@ -10,6 +10,8 @@ class PilihMetodeBayarScreen extends StatefulWidget {
   final int? paymentId;
   final String? authToken;
   final String? kodeBooking;
+  // BARU: true kalau pembayaran untuk Private Trip
+  final bool isPrivateTrip;
 
   const PilihMetodeBayarScreen({
     super.key,
@@ -19,6 +21,7 @@ class PilihMetodeBayarScreen extends StatefulWidget {
     this.paymentId,
     this.authToken,
     this.kodeBooking,
+    this.isPrivateTrip = false,
   });
 
   @override
@@ -45,6 +48,7 @@ class _PilihMetodeBayarScreenState extends State<PilihMetodeBayarScreen> {
           paymentId: widget.paymentId,
           authToken: widget.authToken,
           kodeBooking: widget.kodeBooking,
+          isPrivateTrip: widget.isPrivateTrip,
         ),
       ),
     );

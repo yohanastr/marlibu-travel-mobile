@@ -10,6 +10,17 @@ class PrivateTripException implements Exception {
   String toString() => message;
 }
 
+// BARU: hasil pengecekan kode promo dari server
+class PrivateTripPromoResult {
+  final String code;
+  final int discountAmount;
+
+  PrivateTripPromoResult({
+    required this.code,
+    required this.discountAmount,
+  });
+}
+
 class PrivateTripService {
   static const String _base = '/mobile/private-trips';
 
@@ -53,11 +64,39 @@ class PrivateTripService {
         .toList();
   }
 
+  // BARU: POST /promos/validate
+  // Server menghitung diskon; aplikasi hanya menampilkan hasilnya.
+  Future<PrivateTripPromoResult> validatePromo({
+    required String code,
+    required int subtotal,
+  }) async {
+    final res = await ApiClient.post('/promos/validate', {
+      'promo_code': code,
+      'subtotal': subtotal,
+    });
+    _ensureSuccess(res, 'Kode promo tidak dapat dipakai');
+
+    final body = res['data'];
+    final data = body is Map ? body['data'] : null;
+    if (data is! Map) {
+      throw PrivateTripException('Respons promo tidak valid');
+    }
+
+    final discount =
+        num.tryParse((data['discount_amount'] ?? 0).toString())?.round() ?? 0;
+
+    return PrivateTripPromoResult(
+      code: (data['promo_code'] ?? data['code'] ?? code).toString(),
+      discountAmount: discount < 0 ? 0 : discount,
+    );
+  }
+
   // POST /mobile/private-trips/bookings
   Future<PrivateTripBooking> createBooking({
     required PrivateTripCity city,
     required PrivateTripUnit unit,
     required PrivateTripOrder order,
+    String? promoCode, // BARU: kode promo opsional
   }) async {
     final res = await ApiClient.post('$_base/bookings', {
       'city_id': city.id,
@@ -70,6 +109,8 @@ class PrivateTripService {
       'pickup_date': FormatHelper.tanggalApi(order.tanggalJemput),
       'pickup_time': order.jamJemput,
       'notes': '',
+      if (promoCode != null && promoCode.trim().isNotEmpty)
+        'promo_code': promoCode.trim(),
     });
 
     _ensureSuccess(res, 'Gagal membuat booking');

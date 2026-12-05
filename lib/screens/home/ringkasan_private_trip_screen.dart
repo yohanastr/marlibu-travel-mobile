@@ -32,9 +32,89 @@ class _RingkasanPrivateTripScreenState
   bool _showSubmitError = false;
   bool _isSubmitting = false;
 
+  // BARU: state promo
+  final TextEditingController _promoController = TextEditingController();
+  bool _isApplyingPromo = false;
+  String? _appliedPromoCode;
+  int _discountAmount = 0;
+  String? _promoMessage;
+  bool _promoIsError = false;
+
   int get _hargaPaket => widget.city.price;
   int get _tambahanUnit => widget.unit.surcharge;
   int get _totalHarga => _hargaPaket + _tambahanUnit;
+
+  // BARU: total setelah diskon (tampilan saja; angka resmi dari server)
+  int get _totalBayar =>
+      (_totalHarga - _discountAmount).clamp(0, _totalHarga).toInt();
+
+  @override
+  void dispose() {
+    _promoController.dispose();
+    super.dispose();
+  }
+
+  // BARU: hapus promo yang sedang dipakai
+  void _clearPromo({bool clearInput = true}) {
+    setState(() {
+      _appliedPromoCode = null;
+      _discountAmount = 0;
+      _promoMessage = null;
+      _promoIsError = false;
+      if (clearInput) _promoController.clear();
+    });
+  }
+
+  // BARU: cek kode promo ke server
+  Future<void> _applyPromo() async {
+    if (_isApplyingPromo) return;
+
+    final code = _promoController.text.trim().toUpperCase();
+
+    if (code.isEmpty) {
+      setState(() {
+        _appliedPromoCode = null;
+        _discountAmount = 0;
+        _promoMessage = 'Ketik dulu kode promonya ya.';
+        _promoIsError = true;
+      });
+      return;
+    }
+
+    setState(() {
+      _isApplyingPromo = true;
+      _promoMessage = null;
+      _promoIsError = false;
+    });
+
+    try {
+      final result = await _service.validatePromo(
+        code: code,
+        subtotal: _totalHarga,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _isApplyingPromo = false;
+        _appliedPromoCode = result.code.toUpperCase();
+        _discountAmount = result.discountAmount;
+        _promoMessage =
+            'Promo ${result.code.toUpperCase()} berhasil dipakai.';
+        _promoIsError = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isApplyingPromo = false;
+        _appliedPromoCode = null;
+        _discountAmount = 0;
+        _promoMessage = e.toString();
+        _promoIsError = true;
+      });
+    }
+  }
 
   // Syarat & ketentuan khusus privat trip
   String get _syaratText {
@@ -70,6 +150,7 @@ class _RingkasanPrivateTripScreenState
         city: widget.city,
         unit: widget.unit,
         order: widget.order,
+        promoCode: _appliedPromoCode,
       );
 
       if (!mounted) return;
@@ -80,6 +161,7 @@ class _RingkasanPrivateTripScreenState
           builder: (_) => PilihMetodeBayarScreen(
             totalBayar: FormatHelper.rupiah(booking.totalAmount),
             kodeBooking: booking.bookingCode,
+            isPrivateTrip: true,
           ),
         ),
       );
@@ -258,6 +340,116 @@ class _RingkasanPrivateTripScreenState
           ),
           const SizedBox(height: 16),
 
+          // 3b. BARU: Kode Promo
+          _card(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _cardTitle('Kode Promo'),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _promoController,
+                        enabled: !_isApplyingPromo && !_isSubmitting,
+                        textCapitalization: TextCapitalization.characters,
+                        onChanged: (value) {
+                          // Kode diubah setelah promo terpasang: batalkan promo lama
+                          if (_appliedPromoCode != null &&
+                              value.trim().toUpperCase() !=
+                                  _appliedPromoCode) {
+                            _clearPromo(clearInput: false);
+                          }
+                        },
+                        style: GoogleFonts.poppins(fontSize: 13),
+                        decoration: InputDecoration(
+                          hintText: 'Masukkan kode promo',
+                          hintStyle: GoogleFonts.poppins(
+                            fontSize: 12.5,
+                            color: Colors.grey,
+                          ),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      height: 44,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0077CC),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: (_isApplyingPromo || _isSubmitting)
+                            ? null
+                            : _applyPromo,
+                        child: _isApplyingPromo
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(
+                                'Terapkan',
+                                style: GoogleFonts.poppins(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_promoMessage != null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _promoMessage!,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11.5,
+                            color: _promoIsError
+                                ? const Color(0xFFDC2626)
+                                : const Color(0xFF16A34A),
+                          ),
+                        ),
+                      ),
+                      if (_appliedPromoCode != null)
+                        GestureDetector(
+                          onTap: _isSubmitting ? null : _clearPromo,
+                          child: Text(
+                            'Hapus',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF0077CC),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
           // 4. Rincian Harga
           _card(
             Column(
@@ -274,13 +466,19 @@ class _RingkasanPrivateTripScreenState
                     'Tambahan unit ${widget.unit.name}',
                     FormatHelper.rupiah(_tambahanUnit),
                   ),
+                if (_discountAmount > 0)
+                  _priceRow(
+                    'Diskon ($_appliedPromoCode)',
+                    '- ${FormatHelper.rupiah(_discountAmount)}',
+                    valueColor: const Color(0xFF16A34A),
+                  ),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 6),
                   child: Divider(),
                 ),
                 _priceRow(
                   'Total',
-                  FormatHelper.rupiah(_totalHarga),
+                  FormatHelper.rupiah(_totalBayar),
                   isBold: true,
                 ),
               ],

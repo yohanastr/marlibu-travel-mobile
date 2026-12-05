@@ -1,8 +1,8 @@
-
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import 'api_config.dart';
 import '../utils/token_helper.dart';
@@ -18,6 +18,37 @@ class PrivateTripPaymentService {
         return 'bank_transfer';
       default:
         throw Exception('Metode pembayaran tidak dikenali.');
+    }
+  }
+
+  // Menentukan Content-Type file secara eksplisit
+  // agar diterima oleh filter multer di backend.
+  MediaType _mediaType(String fileName) {
+    final ext = fileName.split('.').last.toLowerCase();
+
+    switch (ext) {
+      case 'png':
+        return MediaType('image', 'png');
+      case 'pdf':
+        return MediaType('application', 'pdf');
+      case 'jpg':
+      case 'jpeg':
+      default:
+        return MediaType('image', 'jpeg');
+    }
+  }
+
+  // Membaca respons dengan aman (tidak crash jika bukan JSON).
+  Map<String, dynamic> _decodeBody(http.Response response) {
+    if (response.body.isEmpty) return <String, dynamic>{};
+
+    try {
+      final decoded = jsonDecode(response.body);
+      return decoded is Map<String, dynamic>
+          ? decoded
+          : <String, dynamic>{};
+    } catch (_) {
+      return <String, dynamic>{};
     }
   }
 
@@ -42,6 +73,7 @@ class PrivateTripPaymentService {
 
     final request = http.MultipartRequest('POST', uri)
       ..headers['Authorization'] = 'Bearer $token'
+      ..headers['Accept'] = 'application/json'
       ..fields['payment_method'] = _paymentMethod(selectedMethod);
 
     if (transactionReference != null &&
@@ -50,36 +82,46 @@ class PrivateTripPaymentService {
           transactionReference.trim();
     }
 
-    // Mengirim file bukti pembayaran
-    if (file.path == null || file.path!.isEmpty) {
+    // Kirim file sebagai bytes (aman untuk Android, iOS, dan Web).
+    final bytes = await file.readAsBytes();
+
+    if (bytes.isEmpty) {
       throw Exception(
         'File tidak dapat dibaca. Silakan pilih ulang bukti pembayaran.',
       );
     }
 
     request.files.add(
-      await http.MultipartFile.fromPath(
+      http.MultipartFile.fromBytes(
         'proof',
-        file.path!,
+        bytes,
         filename: file.name,
+        contentType: _mediaType(file.name),
       ),
     );
 
-    final streamed = await request
-        .send()
-        .timeout(const Duration(seconds: 30));
+    http.StreamedResponse streamed;
+
+    try {
+      streamed = await request
+          .send()
+          .timeout(const Duration(seconds: 30));
+    } on http.ClientException catch (e) {
+      throw Exception(
+        'Tidak dapat terhubung ke server. '
+        'Pastikan backend berjalan. (${e.message})',
+      );
+    }
 
     final response = await http.Response.fromStream(streamed);
-
-    final decoded = response.body.isEmpty
-        ? <String, dynamic>{}
-        : jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded = _decodeBody(response);
 
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
         decoded['success'] != true) {
       throw Exception(
-        decoded['message'] ?? 'Gagal mengirim bukti pembayaran.',
+        decoded['message'] ??
+            'Gagal mengirim bukti pembayaran (${response.statusCode}).',
       );
     }
 
@@ -114,9 +156,7 @@ class PrivateTripPaymentService {
       },
     ).timeout(const Duration(seconds: 15));
 
-    final decoded = response.body.isEmpty
-        ? <String, dynamic>{}
-        : jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded = _decodeBody(response);
 
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
