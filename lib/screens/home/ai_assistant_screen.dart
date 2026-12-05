@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../services/ai_service.dart';
+
 typedef ChatBubbleItem = Map<String, dynamic>;
 
 class AiAssistantScreen extends StatefulWidget {
@@ -12,11 +14,37 @@ class AiAssistantScreen extends StatefulWidget {
 }
 
 class _AiAssistantScreenState extends State<AiAssistantScreen> {
+  // Shadow kartu besar, disamakan dengan kartu promo di HomeScreen
+  static final List<BoxShadow> _shadowKartu = [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.10),
+      blurRadius: 18,
+      offset: const Offset(0, 6),
+    ),
+  ];
+
+  // Shadow item kecil (tombol pertanyaan, pilihan budget, gelembung chat, input)
+  static final List<BoxShadow> _shadowItem = [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.10),
+      blurRadius: 10,
+      offset: const Offset(0, 4),
+    ),
+  ];
+
   final TextEditingController _inputController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final AiService _aiService = AiService();
 
   String? _selectedPertanyaan;
   String? _selectedBudget;
   final List<ChatBubbleItem> _chatHistory = [];
+
+  bool _isLoading = false;
+
+  // Naik setiap percakapan direset, supaya jawaban lama yang datang
+  // terlambat tidak muncul di percakapan baru.
+  int _chatSession = 0;
 
   final List<String> _rekomendasiPertanyaan = [
     'Rekomendasi wisata di Yogyakarta',
@@ -30,21 +58,62 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     '2.5 Jt - 4 Jt',
   ];
 
-  void _kirimPertanyaan({String? customText}) {
+  // Riwayat yang dikirim ke AI agar jawabannya nyambung (maksimal 10 pesan).
+  // Gelembung peringatan/error tidak ikut, begitu juga pesan pengguna
+  // yang gagal dijawab.
+  List<Map<String, String>> _buatRiwayat() {
+    final hasil = <Map<String, String>>[];
+
+    for (var i = 0; i < _chatHistory.length; i++) {
+      final chat = _chatHistory[i];
+      if (chat['isWarning'] == true) continue;
+
+      final bool isUser = chat['isUser'] == true;
+      final bool gagalDijawab = isUser &&
+          i + 1 < _chatHistory.length &&
+          _chatHistory[i + 1]['isWarning'] == true;
+      if (gagalDijawab) continue;
+
+      hasil.add({
+        'role': isUser ? 'user' : 'model',
+        'text': chat['text'].toString(),
+      });
+    }
+
+    return hasil.length > 10 ? hasil.sublist(hasil.length - 10) : hasil;
+  }
+
+  void _scrollKeBawah() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  Future<void> _kirimPertanyaan({String? customText}) async {
+    if (_isLoading) return;
+
     String pesanUser = '';
 
     if (customText != null && customText.trim().isNotEmpty) {
       pesanUser = customText.trim();
     } else if (_selectedPertanyaan != null) {
-      final budgetLabel = _selectedBudget ?? '1 Jt - 1.5 Jt';
-      pesanUser = '$_selectedPertanyaan\nBudget $budgetLabel';
+      pesanUser = _selectedBudget != null
+          ? '$_selectedPertanyaan\nBudget $_selectedBudget'
+          : _selectedPertanyaan!;
     } else if (_selectedBudget != null) {
       pesanUser = 'Rekomendasi wisata di Yogyakarta\nBudget $_selectedBudget';
     }
 
     if (pesanUser.isEmpty) return;
 
-    final hasil = _buatJawabanSimulasi(pesanUser);
+    // Riwayat diambil SEBELUM pesan baru ditambahkan
+    final riwayat = _buatRiwayat();
+    final session = _chatSession;
 
     setState(() {
       _chatHistory.add({
@@ -52,62 +121,44 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         'isWarning': false,
         'text': pesanUser,
       });
-      _chatHistory.add({
-        'isUser': false,
-        'isWarning': hasil['isWarning'],
-        'text': hasil['text'],
-      });
       _inputController.clear();
+      _isLoading = true;
     });
-  }
+    _scrollKeBawah();
 
-  Map<String, dynamic> _buatJawabanSimulasi(String query) {
-    final q = query.toLowerCase();
+    final result = await _aiService.sendMessage(
+      message: pesanUser,
+      history: riwayat,
+    );
 
-    if (q.contains('yogyakarta') || q.contains('jogja')) {
-      return {
-        'isWarning': false,
-        'text': 'Rekomendasi Destinasi Wisata\n'
-            'Terpopuler & Hemat:\n'
-            'Jalan Malioboro\n'
-            '4.8 stars rating 4.8\n'
-            'Jalan Malioboro merupakan pusat ikonik kota Yogyakarta yang menjadi tempat favorit para wisatawan untuk menikmati suasana kota dan berburu jajanan khas.\n'
-            '• Harga tiket: Gratis (hanya bayar parkir jika membawa kendaraan).\n'
-            '• Fasilitas & Daya Tarik: Area pejalan kaki yang luas, musisi jalanan, kuliner angkringan, serta dekat dengan Pasar Beringharjo untuk membeli oleh-oleh.',
-      };
-    } else if (q.contains('malang')) {
-      return {
-        'isWarning': false,
-        'text': 'Rekomendasi Kuliner Khas Malang:\n'
-            'Bakso President & Pos Ketan Legenda 1967\n'
-            '4.9 stars rating 4.9\n'
-            '• Bakso President: Terkenal dengan bakso bakar dan pemandangan unik di pinggir rel kereta api.\n'
-            '• Pos Ketan Legenda (Alun-Alun Batu): Menyajikan ketan hangat dengan berbagai topping keju, susu, dan durian.\n'
-            '• Estimasi biaya: Rp 15.000 - Rp 35.000 per porsi.',
-      };
-    } else if (q.contains('jadwal') || q.contains('itinerary')) {
-      return {
-        'isWarning': false,
-        'text': 'Rekomendasi Itinerary Liburan:\n'
-            '• Hari 1 (07.00): Penjemputan armada Marlibu Travel menuju destinasi utama & wisata kuliner siang.\n'
-            '• Hari 1 (15.00): Check-in penginapan & jalan santai sore di pusat kota.\n'
-            '• Hari 2 (08.00): Kunjungan pusat oleh-oleh khas daerah sebelum perjalanan pulang.',
-      };
-    }
+    // Layar sudah ditutup atau percakapan sudah direset
+    if (!mounted || session != _chatSession) return;
 
-    return {
-      'isWarning': true,
-      'text': 'Pertanyaan ini tidak terdapat di bagian rekomendasi AI Travel.\n'
-          'Silakan pilih atau ketik pertanyaan seputar:\n'
-          '• Rekomendasi wisata di Yogyakarta\n'
-          '• Kuliner khas Malang\n'
-          '• Susun jadwal selama liburan',
-    };
+    setState(() {
+      _isLoading = false;
+
+      if (result['success'] == true) {
+        _chatHistory.add({
+          'isUser': false,
+          'isWarning': false,
+          'text': result['reply'],
+        });
+      } else {
+        _chatHistory.add({
+          'isUser': false,
+          'isWarning': true,
+          'text': result['message'] ??
+              'Asisten AI sedang tidak dapat menjawab. Coba lagi nanti.',
+        });
+      }
+    });
+    _scrollKeBawah();
   }
 
   @override
   void dispose() {
     _inputController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -131,6 +182,8 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                       _chatHistory.clear();
                       _selectedPertanyaan = null;
                       _selectedBudget = null;
+                      _isLoading = false;
+                      _chatSession++;
                     });
                   } else {
                     Navigator.pop(context);
@@ -174,9 +227,10 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                       color: const Color(0xFFEBF3FC),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: const Color(0xFF0077CC).withOpacity(0.25),
+                        color: const Color(0xFF0077CC).withValues(alpha: 0.25),
                         width: 1.0,
                       ),
+                      boxShadow: _shadowItem,
                     ),
                     child: const Icon(
                       Icons.smart_toy_rounded,
@@ -214,7 +268,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                   : _buildInitialPromptCards(),
             ),
 
-            // 3. KOLOM INPUT PENCARIAN BAWAH
+            // 3. KOLOM INPUT PENCARIAN BAWAH (tanpa stroke, hanya shadow)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
               child: Container(
@@ -222,14 +276,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFEBF3FC),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade400, width: 1.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
+                  boxShadow: _shadowItem,
                 ),
                 child: Row(
                   children: [
@@ -243,6 +290,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     Expanded(
                       child: TextField(
                         controller: _inputController,
+                        maxLength: 500,
                         onChanged: (_) => setState(() {}),
                         onSubmitted: (val) =>
                             _kirimPertanyaan(customText: val),
@@ -256,6 +304,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                             fontSize: 11.5,
                             color: Colors.grey.shade600,
                           ),
+                          counterText: '',
                           border: InputBorder.none,
                           isDense: true,
                         ),
@@ -264,13 +313,18 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     if (_inputController.text.isNotEmpty)
                       IconButton(
                         padding: EdgeInsets.zero,
-                        icon: const Icon(
+                        icon: Icon(
                           LucideIcons.send,
                           size: 17,
-                          color: Color(0xFFFF852D),
+                          color: _isLoading
+                              ? Colors.grey.shade500
+                              : const Color(0xFFFF852D),
                         ),
-                        onPressed: () =>
-                            _kirimPertanyaan(customText: _inputController.text),
+                        onPressed: _isLoading
+                            ? null
+                            : () => _kirimPertanyaan(
+                                  customText: _inputController.text,
+                                ),
                       ),
                   ],
                 ),
@@ -282,10 +336,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     );
   }
 
-  // TAMPILAN AWAL: Card #EBF3FC dengan border & shadow senada HomeScreen
+  // TAMPILAN AWAL: card #EBF3FC tanpa stroke, tombol di dalamnya juga tanpa stroke
   Widget _buildInitialPromptCards() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      // Padding bawah lebih besar supaya shadow kartu terakhir tidak terpotong
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
       child: Column(
         children: [
           Container(
@@ -294,17 +349,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             decoration: BoxDecoration(
               color: const Color(0xFFEBF3FC),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: const Color(0xFF0077CC).withOpacity(0.20),
-                width: 1.0,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              boxShadow: _shadowKartu,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,7 +366,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 ..._rekomendasiPertanyaan.map((pertanyaan) {
                   final isSelected = _selectedPertanyaan == pertanyaan;
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: InkWell(
                       onTap: () {
                         setState(() => _selectedPertanyaan = pertanyaan);
@@ -337,26 +382,17 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isSelected
-                                ? const Color(0xFF0077CC)
-                                : Colors.grey.shade400,
-                            width: 1.0,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                          boxShadow: _shadowItem,
                         ),
                         child: Text(
                           pertanyaan,
                           style: GoogleFonts.poppins(
                             fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.black87,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w500,
+                            color: isSelected
+                                ? const Color(0xFF0077CC)
+                                : Colors.black87,
                           ),
                         ),
                       ),
@@ -366,7 +402,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
           // Card 2: Pilih budget
           Container(
@@ -375,17 +411,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             decoration: BoxDecoration(
               color: const Color(0xFFEBF3FC),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: const Color(0xFF0077CC).withOpacity(0.20),
-                width: 1.0,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              boxShadow: _shadowKartu,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,19 +447,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                                   ? const Color(0xFF0077CC)
                                   : Colors.white,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: isSelected
-                                    ? const Color(0xFF0077CC)
-                                    : Colors.grey.shade400,
-                                width: 1.0,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.05),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
+                              boxShadow: _shadowItem,
                             ),
                             child: Text(
                               budget,
@@ -461,10 +475,19 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
   // TAMPILAN PERCAKAPAN AKTIF
   Widget _buildChatConversation() {
+    final int totalItem = _chatHistory.length + (_isLoading ? 1 : 0);
+
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      itemCount: _chatHistory.length,
+      controller: _scrollController,
+      // Padding atas/bawah lebih besar supaya shadow gelembung tidak terpotong
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+      itemCount: totalItem,
       itemBuilder: (context, index) {
+        // Item terakhir saat menunggu jawaban = gelembung "sedang mengetik"
+        if (index == _chatHistory.length) {
+          return _buildTypingBubble();
+        }
+
         final chat = _chatHistory[index];
         final bool isUser = chat['isUser'];
         final bool isWarning = chat['isWarning'] == true;
@@ -472,7 +495,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         return Align(
           alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
           child: Container(
-            margin: const EdgeInsets.only(bottom: 14),
+            margin: const EdgeInsets.only(bottom: 16),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             constraints: BoxConstraints(
               maxWidth: MediaQuery.of(context).size.width * 0.78,
@@ -486,17 +509,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 color: isWarning
                     ? const Color(0xFFFF852D)
                     : (isUser
-                        ? const Color(0xFF0077CC).withOpacity(0.25)
+                        ? const Color(0xFF0077CC).withValues(alpha: 0.25)
                         : Colors.grey.shade400),
                 width: 1.0,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              boxShadow: _shadowItem,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -514,7 +531,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 ],
                 Flexible(
                   child: Text(
-                    chat['text'],
+                    chat['text'].toString(),
                     style: GoogleFonts.poppins(
                       fontSize: 11.5,
                       height: 1.45,
@@ -529,6 +546,44 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           ),
         );
       },
+    );
+  }
+
+  // Gelembung saat menunggu jawaban AI
+  Widget _buildTypingBubble() {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade400, width: 1.0),
+          boxShadow: _shadowItem,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Color(0xFF0077CC),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'AI Travel sedang mengetik...',
+              style: GoogleFonts.poppins(
+                fontSize: 11.5,
+                color: Colors.grey.shade700,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
