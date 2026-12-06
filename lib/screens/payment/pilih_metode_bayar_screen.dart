@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'detail_pembayaran_screen.dart';
 
@@ -12,6 +14,7 @@ class PilihMetodeBayarScreen extends StatefulWidget {
   final String? kodeBooking;
   // BARU: true kalau pembayaran untuk Private Trip
   final bool isPrivateTrip;
+  final Map? pendingBookingData;
 
   const PilihMetodeBayarScreen({
     super.key,
@@ -22,6 +25,7 @@ class PilihMetodeBayarScreen extends StatefulWidget {
     this.authToken,
     this.kodeBooking,
     this.isPrivateTrip = false,
+    this.pendingBookingData,
   });
 
   @override
@@ -29,8 +33,88 @@ class PilihMetodeBayarScreen extends StatefulWidget {
 }
 
 class _PilihMetodeBayarScreenState extends State<PilihMetodeBayarScreen> {
+  static const String _settingsUrl = 'http://localhost:5001/api/settings';
+  static const String _defaultDanaNumber = '0811-2345-6789';
+  static const String _defaultDanaHolder = 'Marlibu Travel';
+
   String? _selectedMetode;
   bool _showError = false;
+  List<dynamic> _ewallets = const [];
+  String _danaNumber = _defaultDanaNumber;
+  String _danaHolder = _defaultDanaHolder;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPaymentSettings();
+  }
+
+  List<dynamic> _parseEwalletList(dynamic raw) {
+    dynamic source = raw;
+    if (source is String && source.trim().isNotEmpty) {
+      try {
+        source = jsonDecode(source);
+      } catch (_) {
+        return const [];
+      }
+    }
+    if (source is! List) return const [];
+    return source;
+  }
+
+  Future<void> _loadPaymentSettings() async {
+    try {
+      final res = await http
+          .get(Uri.parse(_settingsUrl))
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode < 200 || res.statusCode >= 300) return;
+
+      final decoded = jsonDecode(res.body);
+      final data = decoded is Map && decoded['data'] is Map
+          ? Map<String, dynamic>.from(decoded['data'] as Map)
+          : (decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{});
+
+      final wallets = _parseEwalletList(data['ewallets'] ?? data['e_wallets']);
+      dynamic danaWallet;
+      for (final w in wallets) {
+        if (w is Map) {
+          final provider = (w['provider'] ?? w['wallet_name'] ?? w['walletName'] ?? '')
+              .toString()
+              .trim()
+              .toUpperCase();
+          if (provider == 'DANA') {
+            danaWallet = w;
+            break;
+          }
+        }
+      }
+      danaWallet ??= wallets.isNotEmpty ? wallets.first : null;
+
+      final fetchedNumber = danaWallet is Map
+          ? (danaWallet['account_number'] ??
+                  danaWallet['accountNumber'] ??
+                  danaWallet['phone'] ??
+                  '')
+              .toString()
+              .trim()
+          : (data['dana_number'] ?? '').toString().trim();
+
+      final fetchedHolder = danaWallet is Map
+          ? (danaWallet['account_holder'] ?? danaWallet['accountHolder'] ?? '')
+              .toString()
+              .trim()
+          : (data['dana_holder'] ?? '').toString().trim();
+
+      if (!mounted) return;
+      setState(() {
+        _ewallets = wallets;
+        if (fetchedNumber.isNotEmpty) _danaNumber = fetchedNumber;
+        if (fetchedHolder.isNotEmpty) _danaHolder = fetchedHolder;
+      });
+    } catch (_) {
+      // Tetap gunakan fallback bawaan jika request gagal
+    }
+  }
 
   void _handleLanjutBayar() {
     if (_selectedMetode == null) {
@@ -49,6 +133,7 @@ class _PilihMetodeBayarScreenState extends State<PilihMetodeBayarScreen> {
           authToken: widget.authToken,
           kodeBooking: widget.kodeBooking,
           isPrivateTrip: widget.isPrivateTrip,
+          pendingBookingData: widget.pendingBookingData,
         ),
       ),
     );

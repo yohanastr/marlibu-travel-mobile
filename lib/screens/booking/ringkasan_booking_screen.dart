@@ -16,7 +16,8 @@ class RingkasanBookingScreen extends StatefulWidget {
   final List<int> selectedSeats;
   final int hargaPerKursi;
   final String? authToken;
-  final Widget Function(Map<String, dynamic> bookingResponse)? paymentPageBuilder;
+  final Widget Function(Map<String, dynamic> pendingBookingData)?
+      paymentPageBuilder;
 
   const RingkasanBookingScreen({
     super.key,
@@ -43,31 +44,20 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
   static const String _msgPromoNonaktif = 'Kode promo ini sedang tidak aktif.';
   static const String _msgPromoHabis = 'Kuota promo ini sudah penuh.';
   static const String _msgPromoExpired = 'Masa berlaku promo ini sudah lewat.';
-  static const String _msgPromoGagalCek = 'Layanan promo belum bisa diakses sekarang.';
-  static const String _msgPromoOffline = 'Koneksi ke server promo sedang terputus.';
+  static const String _msgPromoGagalCek =
+      'Layanan promo belum bisa diakses sekarang.';
+  static const String _msgPromoOffline =
+      'Koneksi ke server promo sedang terputus.';
 
   static const String _msgFormKurangSemua =
       'Isi nama lengkap, nomor HP, lalu centang persetujuan dulu.';
   static const String _msgNamaKosong = 'Nama lengkap penumpang belum diisi.';
   static const String _msgHpKosong = 'Nomor HP penumpang belum diisi.';
-  // DIUBAH: pesan validasi nomor HP dipecah jadi tiga
   static const String _msgHpBukanAngka = 'Nomor HP hanya boleh berisi angka.';
   static const String _msgHpTerlaluPanjang = 'Nomor HP maksimal 13 digit.';
   static const String _msgHpTerlaluPendek = 'Nomor HP minimal 10 digit.';
   static const String _msgSnkBelumCentang =
       'Centang dulu persetujuan syarat & ketentuan.';
-  static const String _msgBookingGagal =
-      'Pesanan belum berhasil diproses. Coba beberapa saat lagi.';
-  static const String _msgBookingOffline =
-      'Koneksi ke server terganggu, pesanan belum terkirim.';
-  static const String _msgSesiHabis =
-      'Sesi login kamu berakhir. Silakan login ulang.';
-  static const String _msgKursiPenuh =
-      'Kursi yang kamu pilih sudah dipesan orang lain. Pilih kursi lain ya.';
-  static const String _msgDataTidakLengkap =
-      'Data pemesanan belum lengkap. Periksa kembali isian kamu.';
-  static const String _msgDataPembayaranKosong =
-      'Pesanan terbuat, tetapi data pembayaran belum lengkap. Coba lagi.';
 
   final _namaController = TextEditingController();
   final _hpController = TextEditingController();
@@ -75,7 +65,7 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
 
   bool _agreedTerms = false;
   bool _isApplyingPromo = false;
-  bool _isSubmittingBooking = false;
+  bool _isNavigating = false;
   String? _appliedPromoCode;
   int _discountAmount = 0;
   String? _promoMessage;
@@ -88,8 +78,6 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
   int get _totalPembayaran =>
       (_subtotalTiket - _discountAmount).clamp(0, _subtotalTiket);
 
-  // DIUBAH: error yang tampil langsung saat mengetik hanya jika
-  // ada karakter bukan angka atau panjangnya melebihi 13 digit.
   String? get _phoneError {
     final hp = _hpController.text.trim();
     if (hp.isEmpty) return null;
@@ -98,7 +86,6 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
     return null;
   }
 
-  // BARU: nomor terlalu pendek hanya dicek saat tombol ditekan
   bool get _isPhoneTooShort {
     final hp = _hpController.text.trim();
     return hp.isNotEmpty && hp.length < 10;
@@ -111,17 +98,54 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
       !_isPhoneTooShort &&
       _agreedTerms;
 
+  bool get _canProceedToPayment => _isFormReady && !_isNavigating;
+
   String _nonEmpty(String? v, String fallback) {
     final t = (v ?? '').trim();
     return t.isNotEmpty ? t : fallback;
   }
 
-  String get _originCity => _nonEmpty(widget.schedule?.origin, 'Keberangkatan');
-  String get _destinationCity =>
-      _nonEmpty(widget.schedule?.destination, 'Tujuan');
+  String _computeEstimatedArrival(String depRaw, String durRaw) {
+    final timeMatch = RegExp(r'(\d{1,2})[:.](\d{2})').firstMatch(depRaw);
+    if (timeMatch == null) return '-';
+    final depHour = int.tryParse(timeMatch.group(1)!);
+    final depMin = int.tryParse(timeMatch.group(2)!);
+    if (depHour == null || depMin == null) return '-';
+
+    final hourMatch =
+        RegExp(r'(\d+(?:[.,]\d+)?)\s*(?:jam|hour|h)', caseSensitive: false)
+            .firstMatch(durRaw);
+    final minMatch =
+        RegExp(r'(\d+)\s*(?:menit|min|m\b)', caseSensitive: false)
+            .firstMatch(durRaw);
+
+    final hoursVal = hourMatch != null
+        ? double.tryParse(hourMatch.group(1)!.replaceAll(',', '.')) ?? 0
+        : 0;
+    final minsVal = minMatch != null ? int.tryParse(minMatch.group(1)!) ?? 0 : 0;
+
+    final totalMinutes =
+        depHour * 60 + depMin + (hoursVal * 60).round() + minsVal;
+    if (totalMinutes <= depHour * 60 + depMin && hoursVal == 0 && minsVal == 0) {
+      return '-';
+    }
+    final arrHour = ((totalMinutes ~/ 60) % 24).toString().padLeft(2, '0');
+    final arrMin = (totalMinutes % 60).toString().padLeft(2, '0');
+    return '$arrHour:$arrMin';
+  }
+
+  String get _originCity => _nonEmpty(widget.schedule?.origin,
+      _nonEmpty(widget.titikKeberangkatan, 'Keberangkatan'));
+  String get _destinationCity => _nonEmpty(
+      widget.schedule?.destination, _nonEmpty(widget.titikKedatangan, 'Tujuan'));
   String get _departureTime => _nonEmpty(widget.schedule?.departureTime, '-');
-  String get _arrivalTime => _nonEmpty(widget.schedule?.arrivalTime, '-');
   String get _durationLabel => _nonEmpty(widget.schedule?.durationText, '-');
+  String get _arrivalTime {
+    final direct = (widget.schedule?.arrivalTime ?? '').trim();
+    if (direct.isNotEmpty && direct != '-') return direct;
+    return _computeEstimatedArrival(_departureTime, _durationLabel);
+  }
+
   String get _dateLabel => _nonEmpty(widget.schedule?.departureDate, '-');
   String get _vehicleName => _nonEmpty(widget.schedule?.vehicleName, 'Armada');
   String get _plateNumber => _nonEmpty(widget.schedule?.plateNumber, '-');
@@ -481,32 +505,8 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
     }
   }
 
-  void _showSnack(String msg, {bool isError = true}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg, style: _txt(12.5, color: Colors.white)),
-      backgroundColor: isError ? const Color(0xFFE53E3E) : _blue,
-    ));
-  }
-
-  /// Pesan error milik aplikasi sendiri (bukan teks dari server).
-  String _bookingErrorMessage(int statusCode) {
-    switch (statusCode) {
-      case 401:
-      case 403:
-        return _msgSesiHabis;
-      case 409:
-        return _msgKursiPenuh;
-      case 400:
-      case 422:
-        return _msgDataTidakLengkap;
-      default:
-        return _msgBookingGagal;
-    }
-  }
-
   Future<void> _handleProceedToPayment() async {
-    if (_isSubmittingBooking) return;
+    if (!_canProceedToPayment) return;
 
     final nama = _namaController.text.trim();
     final hp = _hpController.text.trim();
@@ -521,7 +521,6 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
     } else if (_phoneError != null) {
       err = _phoneError;
     } else if (_isPhoneTooShort) {
-      // DIUBAH: nomor terlalu pendek baru ditolak saat tombol ditekan
       err = _msgHpTerlaluPendek;
     } else if (!_agreedTerms) {
       err = _msgSnkBelumCentang;
@@ -533,11 +532,19 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
 
     setState(() {
       _formErrorMessage = null;
-      _isSubmittingBooking = true;
+      _isNavigating = true;
     });
 
-    final payload = <String, dynamic>{
+    // Data disimpan sementara sebagai draft; pembuatan booking di database dilakukan setelah pembayaran.
+    final pendingBookingData = <String, dynamic>{
       'schedule_id': widget.schedule?.id,
+      'origin': _originCity,
+      'destination': _destinationCity,
+      'departure_time': _departureTime,
+      'arrival_time': _arrivalTime,
+      'departure_date': _dateLabel,
+      'vehicle_name': _vehicleName,
+      'plate_number': _plateNumber,
       'passenger_name': nama,
       'passenger_phone': hp,
       'seats': widget.selectedSeats,
@@ -547,89 +554,27 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
       'subtotal': _subtotalTiket,
       'discount_amount': _discountAmount,
       'total_price': _totalPembayaran,
+      'total_amount': _totalPembayaran.toDouble(),
       'promo_code': _appliedPromoCode,
     };
 
-    try {
-      final headers = await _headers();
-      final res = await http
-          .post(
-            Uri.parse('$_baseUrl/bookings'),
-            headers: headers,
-            body: jsonEncode(payload),
-          )
-          .timeout(const Duration(seconds: 15));
+    final token = await _resolveToken();
+    if (!mounted) return;
+    setState(() => _isNavigating = false);
 
-      if (!mounted) return;
-
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        Map<String, dynamic> bookingData = {'total_price': _totalPembayaran};
-        try {
-          final decoded = jsonDecode(res.body);
-          if (decoded is Map<String, dynamic>) {
-            bookingData = decoded['data'] is Map<String, dynamic>
-                ? Map<String, dynamic>.from(decoded['data'])
-                : Map<String, dynamic>.from(decoded);
-          }
-        } catch (_) {}
-
-        final bookingId =
-            _parseNum(bookingData['id'] ?? bookingData['booking_id'])?.toInt();
-        final paymentId = _parseNum(bookingData['payment_id'])?.toInt();
-        final kodeBooking = bookingData['booking_code']?.toString();
-        final amount =
-            _parseNum(bookingData['total_amount'] ?? bookingData['total_price'])
-                    ?.toDouble() ??
-                _totalPembayaran.toDouble();
-
-        // Tanpa ID booking, layar upload bukti tidak bisa bekerja.
-        if (widget.paymentPageBuilder == null && bookingId == null) {
-          setState(() {
-            _isSubmittingBooking = false;
-            _formErrorMessage = _msgDataPembayaranKosong;
-          });
-          return;
-        }
-
-        final token = await _resolveToken();
-        if (!mounted) return;
-        setState(() => _isSubmittingBooking = false);
-
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => widget.paymentPageBuilder != null
-                ? widget.paymentPageBuilder!(bookingData)
-                : PilihMetodeBayarScreen(
-                    totalBayar: _formatRupiah(_totalPembayaran),
-                    bookingId: bookingId,
-                    paymentId: paymentId,
-                    amount: amount,
-                    kodeBooking: kodeBooking,
-                    authToken: token.isNotEmpty ? token : null,
-                  ),
-          ),
-        );
-        return;
-      }
-
-      // Gagal: tampilkan pesan buatan sendiri, detail server hanya di log.
-      debugPrint('POST /bookings ${res.statusCode}: ${res.body}');
-      final pesan = _bookingErrorMessage(res.statusCode);
-      setState(() {
-        _isSubmittingBooking = false;
-        _formErrorMessage = pesan;
-      });
-      _showSnack(pesan);
-    } catch (e) {
-      debugPrint('Booking error: $e');
-      if (!mounted) return;
-      setState(() {
-        _isSubmittingBooking = false;
-        _formErrorMessage = _msgBookingOffline;
-      });
-      _showSnack(_msgBookingOffline);
-    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => widget.paymentPageBuilder != null
+            ? widget.paymentPageBuilder!(pendingBookingData)
+            : PilihMetodeBayarScreen(
+                totalBayar: _formatRupiah(_totalPembayaran),
+                amount: _totalPembayaran.toDouble(),
+                authToken: token.isNotEmpty ? token : null,
+                pendingBookingData: pendingBookingData,
+              ),
+      ),
+    );
   }
 
   BoxDecoration _cardDecoration() => BoxDecoration(
@@ -644,6 +589,14 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
         ],
       );
 
+  OutlineInputBorder _inputBorder(Color borderColor) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(
+          color: borderColor,
+          width: borderColor == Colors.transparent ? 0 : 1.2,
+        ),
+      );
+
   Widget _cardTitle(String text) =>
       Text(text, style: _txt(13.5, weight: FontWeight.bold));
 
@@ -656,61 +609,43 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
         ),
       );
 
-  // Input dengan garis merah + pesan error di bawah kolom (jika errorText ada)
   Widget _buildInputField({
     required TextEditingController controller,
     required String hintText,
     TextInputType? keyboardType,
     String? errorText,
-  }) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: controller,
-            keyboardType: keyboardType,
-            onChanged: (_) => setState(_syncFormErrorIfComplete),
-            style: _txt(12.5),
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: _txt(11.5, color: const Color(0xFF94A3B8)),
-              filled: true,
-              fillColor: const Color(0xFFF1F5F9),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: errorText != null
-                    ? const BorderSide(color: Color(0xFFDC2626), width: 1.2)
-                    : BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: errorText != null
-                    ? const BorderSide(color: Color(0xFFDC2626), width: 1.2)
-                    : BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: errorText != null
-                      ? const Color(0xFFDC2626)
-                      : const Color(0xFF0A66C2),
-                  width: 1.2,
-                ),
-              ),
-            ),
+  }) {
+    const errColor = Color(0xFFDC2626);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          onChanged: (_) => setState(_syncFormErrorIfComplete),
+          style: _txt(12.5),
+          decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle: _txt(11.5, color: const Color(0xFF94A3B8)),
+            filled: true,
+            fillColor: const Color(0xFFF1F5F9),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            border:
+                _inputBorder(errorText != null ? errColor : Colors.transparent),
+            enabledBorder:
+                _inputBorder(errorText != null ? errColor : Colors.transparent),
+            focusedBorder: _inputBorder(errorText != null ? errColor : _blue),
           ),
-          if (errorText != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              errorText,
-              style: _txt(11,
-                  weight: FontWeight.w500, color: const Color(0xFFDC2626)),
-            ),
-          ],
+        ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          Text(errorText,
+              style: _txt(11, weight: FontWeight.w500, color: errColor)),
         ],
-      );
+      ],
+    );
+  }
 
   Widget _routeDot() => Container(
         width: 7,
@@ -730,7 +665,7 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
     TextAlign? textAlign,
   }) =>
       SizedBox(
-        width: 76,
+        width: 78,
         child: Column(
           crossAxisAlignment: align,
           children: [
@@ -850,17 +785,44 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
         ),
       );
 
-  Widget _buildPromoRow() => Column(
+  Widget _buildPassengerCard() => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: _cardDecoration(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _cardTitle('Data Penumpang'),
+            const SizedBox(height: 12),
+            _fieldLabel('Nama Lengkap'),
+            _buildInputField(
+              controller: _namaController,
+              hintText: 'Masukkan nama lengkap',
+            ),
+            const SizedBox(height: 12),
+            _fieldLabel('Nomor HP'),
+            _buildInputField(
+              controller: _hpController,
+              hintText: 'Contoh: 081234567890',
+              keyboardType: TextInputType.phone,
+              errorText: _phoneError,
+            ),
+            const SizedBox(height: 12),
+            _buildPromoSection(),
+          ],
+        ),
+      );
+
+  Widget _buildPromoSection() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            'Masukkan Kode Promo',
+            style:
+                _txt(12, weight: FontWeight.w600, color: const Color(0xFF334155)),
+          ),
+          const SizedBox(height: 6),
           Row(
             children: [
-              Text(
-                'Masukkan Kode Promo',
-                style: _txt(12,
-                    weight: FontWeight.w600, color: const Color(0xFF334155)),
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: TextField(
                   controller: _promoController,
@@ -871,15 +833,15 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
                       _clearAppliedPromo(keepInput: true);
                     }
                   },
-                  style: _txt(11.5, weight: FontWeight.w600, color: _blue),
+                  style: _txt(12, weight: FontWeight.w600, color: _blue),
                   decoration: InputDecoration(
-                    hintText: 'Cth : MARLIBU...',
+                    hintText: 'Contoh: MARLIBU2026',
                     hintStyle: _txt(11, color: Colors.grey.shade400),
                     isDense: true,
                     filled: true,
                     fillColor: const Color(0xFFF1F5F9),
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide.none,
@@ -894,16 +856,16 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               SizedBox(
-                height: 34,
+                height: 38,
                 child: ElevatedButton(
                   onPressed: _isApplyingPromo ? null : _applyPromoCode,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _blue,
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
                   ),
@@ -916,7 +878,7 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
                         )
                       : Text(
                           _appliedPromoCode != null ? 'Ubah' : 'Pakai',
-                          style: _txt(11,
+                          style: _txt(11.5,
                               weight: FontWeight.w600, color: Colors.white),
                         ),
                 ),
@@ -932,224 +894,192 @@ class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
                 weight: FontWeight.w500,
                 color: _promoIsError
                     ? const Color(0xFFDC2626)
-                    : const Color(0xFF059669),
+                    : const Color(0xFF16A34A),
               ),
             ),
           ],
         ],
       );
 
-  Widget _priceRow(
-    String label,
-    String value, {
-    double labelSize = 12,
-    double valueSize = 12,
-    FontWeight labelWeight = FontWeight.normal,
-    FontWeight valueWeight = FontWeight.w600,
-    Color labelColor = const Color(0xFF475569),
-    Color valueColor = const Color(0xFF1E293B),
+  Widget _priceLine({
+    required String label,
+    required String value,
+    Color? labelColor,
+    Color? valueColor,
+    FontWeight weight = FontWeight.w500,
+    double fontSize = 12,
   }) =>
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: _txt(labelSize, weight: labelWeight, color: labelColor)),
-          Text(value,
-              style: _txt(valueSize, weight: valueWeight, color: valueColor)),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: _txt(fontSize,
+                  weight: weight,
+                  color: labelColor ?? const Color(0xFF475569)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            value,
+            textAlign: TextAlign.right,
+            style: _txt(fontSize,
+                weight: weight,
+                color: valueColor ?? const Color(0xFF1E293B)),
+          ),
         ],
       );
 
-  @override
-  Widget build(BuildContext context) {
-    final ready = _isFormReady;
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFFAFAFA),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: const Icon(LucideIcons.chevronLeft,
-              color: Colors.black, size: 26),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text('Ringkasan Booking',
-            style: _txt(17, weight: FontWeight.bold, color: Colors.black)),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+  Widget _buildPriceSummaryCard() => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: _cardDecoration(),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildRouteCard(),
-            const SizedBox(height: 14),
-            _buildVehicleSeatCard(),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: _cardDecoration(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _cardTitle('Data Penumpang'),
-                  const SizedBox(height: 12),
-                  _fieldLabel('Nama Lengkap'),
-                  _buildInputField(
-                      controller: _namaController,
-                      hintText: 'Masukkan nama lengkap'),
-                  const SizedBox(height: 12),
-                  _fieldLabel('Nomor HP'),
-                  _buildInputField(
-                    controller: _hpController,
-                    hintText: 'Masukkan nomor HP',
-                    keyboardType: TextInputType.phone,
-                    errorText: _phoneError,
-                  ),
-                  const SizedBox(height: 14),
-                  _buildPromoRow(),
-                ],
-              ),
+            _cardTitle('Rincian Harga'),
+            const SizedBox(height: 12),
+            _priceLine(
+              label: 'Tiket ($_seatCount Kursi)',
+              value: _formatRupiah(_subtotalTiket),
             ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: _cardDecoration(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _cardTitle('Rincian Harga'),
-                  const SizedBox(height: 12),
-                  _priceRow('Tiket ($_seatCount Kursi)',
-                      _formatRupiah(_subtotalTiket)),
-                  if (_discountAmount > 0) ...[
-                    const SizedBox(height: 8),
-                    _priceRow(
-                      _appliedPromoCode != null
-                          ? 'Diskon Promo ($_appliedPromoCode)'
-                          : 'Diskon Promo',
-                      '- ${_formatRupiah(_discountAmount)}',
-                      labelWeight: FontWeight.w500,
-                      labelColor: const Color(0xFF059669),
-                      valueColor: const Color(0xFF059669),
-                    ),
-                  ],
-                  const Divider(height: 22, color: Color(0xFFE2E8F0)),
-                  _priceRow(
-                    'Total',
-                    _formatRupiah(_totalPembayaran),
-                    labelSize: 13.5,
-                    valueSize: 14,
-                    labelWeight: FontWeight.bold,
-                    valueWeight: FontWeight.bold,
-                    labelColor: const Color(0xFF1E293B),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF5F5),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFFCA5A5)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(LucideIcons.info,
-                          size: 15, color: Color(0xFFEF4444)),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Syarat dan Ketentuan',
-                        style: _txt(12,
-                            weight: FontWeight.bold,
-                            color: const Color(0xFFDC2626)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '• Pengembalian dana 75% dari total pesanan\n'
-                    '• Pastikan hadir 1 jam sebelum keberangkatan\n'
-                    '• Dilarang bawa hewan/barang berbau yang mengganggu kenyamanan\n'
-                    '• Tarif penuh untuk anak usia 3 tahun ke atas\n'
-                    '• Konfirmasi titik jemput serta tujuan',
-                    style: _txt(10.5,
-                        height: 1.45, color: const Color(0xFF475569)),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Checkbox(
-                  value: _agreedTerms,
-                  activeColor: _orange,
-                  onChanged: (v) => setState(() {
-                    _agreedTerms = v ?? false;
-                    _syncFormErrorIfComplete();
-                  }),
-                ),
-                Expanded(
-                  child: Text(
-                    'Saya telah membaca dan menyetujui syarat & Ketentuan yang berlaku',
-                    style: _txt(11, color: const Color(0xFF475569)),
-                  ),
-                ),
-              ],
-            ),
-            if (_formErrorMessage != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                _formErrorMessage!,
-                style: _txt(11.5,
-                    weight: FontWeight.w500, color: const Color(0xFFDC2626)),
+            if (_discountAmount > 0) ...[
+              const SizedBox(height: 8),
+              _priceLine(
+                label:
+                    'Diskon Promo${_appliedPromoCode != null ? ' ($_appliedPromoCode)' : ''}',
+                value: '-${_formatRupiah(_discountAmount)}',
+                labelColor: const Color(0xFF16A34A),
+                valueColor: const Color(0xFF16A34A),
+                weight: FontWeight.w600,
               ),
             ],
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _isSubmittingBooking ? null : _handleProceedToPayment,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ready ? _orange : const Color(0xFFCBD5E1),
-                  disabledBackgroundColor: const Color(0xFFCBD5E1),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                ),
-                child: _isSubmittingBooking
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Lanjut Ke Pembayaran',
-                            style: _txt(13.5,
-                                weight: FontWeight.bold, color: Colors.white),
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(LucideIcons.arrowRight, size: 18),
-                        ],
-                      ),
-              ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: Divider(color: Color(0xFFE2E8F0), height: 1),
             ),
-            const SizedBox(height: 16),
+            _priceLine(
+              label: 'Total Pembayaran',
+              value: _formatRupiah(_totalPembayaran),
+              valueColor: _blue,
+              weight: FontWeight.bold,
+              fontSize: 13,
+            ),
           ],
         ),
-      ),
-    );
-  }
+      );
+
+  Widget _buildTermsCheckbox() => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 22,
+            height: 22,
+            child: Checkbox(
+              value: _agreedTerms,
+              activeColor: _orange,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(4)),
+              onChanged: (val) => setState(() {
+                _agreedTerms = val ?? false;
+                _syncFormErrorIfComplete();
+              }),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() {
+                _agreedTerms = !_agreedTerms;
+                _syncFormErrorIfComplete();
+              }),
+              child: Text(
+                'Saya menyetujui syarat & ketentuan pemesanan tiket serta kebijakan pembatalan perjalanan.',
+                style: _txt(11, color: const Color(0xFF475569), height: 1.4),
+              ),
+            ),
+          ),
+        ],
+      );
+
+  Widget _buildSubmitButton() => SizedBox(
+        height: 48,
+        child: ElevatedButton(
+          onPressed: _canProceedToPayment ? _handleProceedToPayment : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _orange,
+            disabledBackgroundColor: const Color(0xFFD9D9D9),
+            foregroundColor: Colors.white,
+            disabledForegroundColor: const Color(0xFF4A5568),
+            elevation: 0,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          child: _isNavigating
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white),
+                )
+              : Text(
+                  'Lanjut ke Pembayaran',
+                  style: _txt(
+                    13.5,
+                    weight: FontWeight.bold,
+                    color: _canProceedToPayment
+                        ? Colors.white
+                        : const Color(0xFF4A5568),
+                  ),
+                ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          titleSpacing: 0,
+          leading: IconButton(
+            icon: const Icon(LucideIcons.chevronLeft,
+                color: Colors.black, size: 24),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Text('Ringkasan Booking',
+              style: _txt(16, weight: FontWeight.bold)),
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildRouteCard(),
+              const SizedBox(height: 14),
+              _buildVehicleSeatCard(),
+              const SizedBox(height: 14),
+              _buildPassengerCard(),
+              const SizedBox(height: 14),
+              _buildPriceSummaryCard(),
+              const SizedBox(height: 14),
+              _buildTermsCheckbox(),
+              if (_formErrorMessage != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _formErrorMessage!,
+                  style: _txt(11.5,
+                      weight: FontWeight.w500,
+                      color: const Color(0xFFDC2626)),
+                ),
+              ],
+              const SizedBox(height: 18),
+              _buildSubmitButton(),
+            ],
+          ),
+        ),
+      );
 }

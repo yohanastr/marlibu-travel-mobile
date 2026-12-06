@@ -1,5 +1,5 @@
-
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +21,7 @@ class DetailPembayaranScreen extends StatefulWidget {
   final String? authToken;
   final String? kodeBooking;
   final bool isPrivateTrip;
+  final Map? pendingBookingData;
 
   const DetailPembayaranScreen({
     super.key,
@@ -32,6 +33,7 @@ class DetailPembayaranScreen extends StatefulWidget {
     this.authToken,
     this.kodeBooking,
     this.isPrivateTrip = false,
+    this.pendingBookingData,
   });
 
   @override
@@ -49,6 +51,9 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
   String _selectedBank = 'BRI';
   PlatformFile? _pickedFile;
 
+  int? _resolvedBookingId;
+  String? _resolvedKodeBooking;
+
   bool _showError = false;
   bool _isSubmitting = false;
   bool _isLoadingSettings = true;
@@ -57,6 +62,8 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
       'Upload bukti pembayaran terlebih dahulu sebelum konfirmasi.';
 
   String? _qrisUrl;
+  String _danaNumber = '0811-2345-6789';
+  String _danaHolder = 'Marlibu Travel';
 
   Map<String, String> _bankRekening = {
     'BRI': '12345678901234',
@@ -75,6 +82,8 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
   @override
   void initState() {
     super.initState();
+    _resolvedBookingId = widget.bookingId;
+    _resolvedKodeBooking = widget.kodeBooking;
     _fetchPaymentSettings();
   }
 
@@ -116,7 +125,7 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
     );
   }
 
-  Future<Map<String, String>> _buildHeaders({
+  Future _buildHeaders({
     bool includeJson = true,
   }) async {
     final token = await _resolveAuthToken();
@@ -126,6 +135,14 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
       if (token != null && token.isNotEmpty)
         'Authorization': 'Bearer $token',
     };
+  }
+
+  Map<String, String> _asStringHeaders(Map raw) {
+    final result = <String, String>{};
+    raw.forEach((key, value) {
+      result[key.toString()] = value.toString();
+    });
+    return result;
   }
 
   // ==================== INFORMASI PEMBAYARAN ====================
@@ -168,19 +185,19 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
 
   Future<void> _fetchPaymentSettings() async {
     try {
+      final rawHeaders = await _buildHeaders(includeJson: false);
       final response = await http
           .get(
             Uri.parse('$_apiBaseUrl/api/settings'),
-            headers: await _buildHeaders(includeJson: false),
+            headers: _asStringHeaders(rawHeaders),
           )
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
-        final data =
-            decoded is Map<String, dynamic> ? decoded['data'] : null;
+        final data = decoded is Map ? decoded['data'] : null;
 
-        if (data is Map<String, dynamic>) {
+        if (data is Map) {
           final accounts = <String, String>{};
           final holders = <String, String>{};
 
@@ -232,6 +249,55 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
             );
           }
 
+          // Baca daftar ewallets dari API settings
+          final rawEwallets = data['ewallets'] ?? data['e_wallets'];
+          List<dynamic> walletList = [];
+
+          if (rawEwallets is List) {
+            walletList = rawEwallets;
+          } else if (rawEwallets is String &&
+              rawEwallets.trim().isNotEmpty) {
+            try {
+              final parsedWallets = jsonDecode(rawEwallets);
+              if (parsedWallets is List) walletList = parsedWallets;
+            } catch (_) {}
+          }
+
+          dynamic danaWallet;
+          for (final w in walletList) {
+            if (w is Map) {
+              final provider = (w['provider'] ??
+                      w['wallet_name'] ??
+                      w['walletName'] ??
+                      '')
+                  .toString()
+                  .trim()
+                  .toUpperCase();
+              if (provider == 'DANA') {
+                danaWallet = w;
+                break;
+              }
+            }
+          }
+          danaWallet ??= walletList.isNotEmpty ? walletList.first : null;
+
+          final fetchedDanaNumber = danaWallet is Map
+              ? (danaWallet['account_number'] ??
+                      danaWallet['accountNumber'] ??
+                      danaWallet['phone'] ??
+                      '')
+                  .toString()
+                  .trim()
+              : (data['dana_number'] ?? '').toString().trim();
+
+          final fetchedDanaHolder = danaWallet is Map
+              ? (danaWallet['account_holder'] ??
+                      danaWallet['accountHolder'] ??
+                      '')
+                  .toString()
+                  .trim()
+              : (data['dana_holder'] ?? '').toString().trim();
+
           final qris = (data['qris_url'] ?? '').toString().trim();
 
           if (!mounted) return;
@@ -244,6 +310,13 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
               if (!_bankRekening.containsKey(_selectedBank)) {
                 _selectedBank = _bankRekening.keys.first;
               }
+            }
+
+            if (fetchedDanaNumber.isNotEmpty) {
+              _danaNumber = fetchedDanaNumber;
+            }
+            if (fetchedDanaHolder.isNotEmpty) {
+              _danaHolder = fetchedDanaHolder;
             }
 
             _qrisUrl = qris.isEmpty ? null : qris;
@@ -334,6 +407,72 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
     }
   }
 
+  // ==================== BUAT BOOKING JIKA PENDING ====================
+
+  Future<int?> _createBookingFromPendingData() async {
+    final pending = widget.pendingBookingData;
+    if (pending == null || pending.isEmpty) return null;
+
+    final bodyMap = <dynamic, dynamic>{};
+    pending.forEach((k, v) {
+      bodyMap[k.toString()] = v;
+    });
+
+    final rawHeaders = await _buildHeaders();
+    final response = await http
+        .post(
+          Uri.parse('$_apiBaseUrl/api/bookings'),
+          headers: _asStringHeaders(rawHeaders),
+          body: jsonEncode(bodyMap),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      try {
+        final err = jsonDecode(response.body);
+        if (err is Map && err['message'] != null) {
+          throw Exception(err['message'].toString());
+        }
+      } catch (e) {
+        if (e is Exception) rethrow;
+      }
+      throw Exception('Gagal membuat booking (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    dynamic container = decoded;
+    if (decoded is Map && decoded['data'] is Map) {
+      container = decoded['data'];
+    }
+
+    if (container is Map) {
+      final rawId = container['id'] ??
+          container['booking_id'] ??
+          container['bookingId'];
+      final parsedId = rawId is int
+          ? rawId
+          : int.tryParse(rawId?.toString() ?? '');
+
+      final code = (container['booking_code'] ??
+              container['bookingCode'] ??
+              container['kode_booking'] ??
+              '')
+          .toString()
+          .trim();
+
+      if (code.isNotEmpty) {
+        _resolvedKodeBooking = code;
+      }
+
+      if (parsedId != null && parsedId > 0) {
+        _resolvedBookingId = parsedId;
+        return parsedId;
+      }
+    }
+
+    return null;
+  }
+
   // ==================== KIRIM BUKTI PEMBAYARAN ====================
 
   Future<String> _submitPaymentProofToBackend() async {
@@ -345,7 +484,8 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
 
     // Upload khusus Private Trip.
     if (widget.isPrivateTrip) {
-      final code = widget.kodeBooking?.trim() ?? '';
+      final code =
+          (_resolvedKodeBooking ?? widget.kodeBooking)?.trim() ?? '';
 
       if (code.isEmpty) {
         return 'Kode booking tidak ditemukan. Silakan ulangi proses pemesanan.';
@@ -372,7 +512,17 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
     }
 
     // Upload pembayaran booking reguler.
-    final bookingId = widget.bookingId;
+    int? bookingId = _resolvedBookingId ?? widget.bookingId;
+
+    if ((bookingId == null || bookingId <= 0) &&
+        widget.pendingBookingData != null &&
+        widget.pendingBookingData!.isNotEmpty) {
+      try {
+        bookingId = await _createBookingFromPendingData();
+      } catch (e) {
+        return e.toString().replaceFirst('Exception: ', '').trim();
+      }
+    }
 
     if (bookingId == null || bookingId <= 0) {
       return 'Booking ID tidak ditemukan. Silakan ulangi proses pemesanan.';
@@ -411,10 +561,11 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
             method == 'bank_transfer' ? _selectedBank : paymentCode,
       };
 
+      final rawHeaders = await _buildHeaders();
       final response = await http
           .post(
             Uri.parse('$_apiBaseUrl/api/payments'),
-            headers: await _buildHeaders(),
+            headers: _asStringHeaders(rawHeaders),
             body: jsonEncode(payload),
           )
           .timeout(const Duration(seconds: 15));
@@ -473,7 +624,7 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => StatusPembayaranScreen(
-          kodeBooking: widget.kodeBooking ?? 'JNT-R0TE23',
+          kodeBooking: _resolvedKodeBooking ?? widget.kodeBooking ?? 'JNT-R0TE23',
         ),
       ),
     );
@@ -676,8 +827,8 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
           const SizedBox(height: 16),
           _accountBox(
             'Nomor Dana',
-            '0811-2345-6789',
-            'Marlibo Travel',
+            _danaNumber,
+            _danaHolder,
           ),
           const SizedBox(height: 14),
           _totalBox(widget.totalBayar),
@@ -1136,22 +1287,21 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                'Pembayaran akan diverifikasi dalam 1x24 jam.\n'
-                'Konfirmasi pesanan akan dikirim melalui notifikasi.',
+                'Pembayaran akan diverifikasi dalam 1x24 jam.\nKonfirmasi pesanan akan dikirim melalui notifikasi.',
                 style: GoogleFonts.poppins(
-                  fontSize: 11.5,
-                  color: _textColor,
+                  fontSize: 11,
+                  color: _mutedText,
                   height: 1.4,
                 ),
               ),
             ),
 
-            const SizedBox(height: 16),
-
             if (_showError) ...[
+              const SizedBox(height: 14),
               _buildErrorCard(),
-              const SizedBox(height: 16),
             ],
+
+            const SizedBox(height: 20),
 
             _buildSubmitButton(isUploaded),
           ],
@@ -1161,45 +1311,53 @@ class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
   }
 }
 
-// ==================== GARIS PUTUS-PUTUS ====================
-
 class _DashedRectPainter extends CustomPainter {
   final Color color;
+  final double strokeWidth;
+  final double dashLength;
+  final double gapLength;
+  final double radius;
 
-  _DashedRectPainter({required this.color});
+  const _DashedRectPainter({
+    required this.color,
+    this.strokeWidth = 1.4,
+    this.dashLength = 6,
+    this.gapLength = 4,
+    this.radius = 14,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
-      ..strokeWidth = 1.2
+      ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke;
 
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          const Radius.circular(14),
-        ),
-      );
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    final path = Path()..addRRect(rrect);
 
     for (final metric in path.computeMetrics()) {
-      for (double distance = 0;
-          distance < metric.length;
-          distance += 10) {
+      double distance = 0;
+      while (distance < metric.length) {
+        final nextDistance = math.min(distance + dashLength, metric.length);
         canvas.drawPath(
-          metric.extractPath(
-            distance,
-            (distance + 5).clamp(0.0, metric.length),
-          ),
+          metric.extractPath(distance, nextDistance),
           paint,
         );
+        distance += dashLength + gapLength;
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _DashedRectPainter old) {
-    return old.color != color;
+  bool shouldRepaint(covariant _DashedRectPainter oldDelegate) {
+    return oldDelegate.color != color ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.dashLength != dashLength ||
+        oldDelegate.gapLength != gapLength ||
+        oldDelegate.radius != radius;
   }
 }

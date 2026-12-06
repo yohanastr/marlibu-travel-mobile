@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import '../../models/promo_model.dart';
 import '../../providers/notification_provider.dart';
+import '../../services/promo_service.dart';
 import 'notifikasi_screen.dart';
 import 'private_trip_screen.dart';
 import 'ai_assistant_screen.dart';
@@ -26,6 +29,10 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _kotaTujuan;
   DateTime? _tanggalBerangkat;
 
+  // Promo aktif dari admin (lewat backend)
+  final PromoService _promoService = PromoService();
+  List<PromoModel> _promos = [];
+
   final List<String> _daftarKota = [
     'Jakarta',
     'Yogyakarta',
@@ -43,6 +50,20 @@ class _HomeScreenState extends State<HomeScreen> {
         context.read<NotificationProvider>().startPolling();
       }
     });
+    _loadPromos();
+  }
+
+  // Ambil promo aktif; jika gagal, bagian promo disembunyikan
+  Future<void> _loadPromos() async {
+    try {
+      final promos = await _promoService.getActivePromos();
+      if (!mounted) return;
+      setState(() => _promos = promos);
+    } catch (e) {
+      debugPrint('Gagal memuat promo: $e');
+      if (!mounted) return;
+      setState(() => _promos = []);
+    }
   }
 
   Future<void> _pilihTanggal() async {
@@ -86,15 +107,41 @@ class _HomeScreenState extends State<HomeScreen> {
     return '$y-$m-$d';
   }
 
+  // Salin kode ke clipboard
+  Future<void> _salinKode(String kode) async {
+    await Clipboard.setData(ClipboardData(text: kode));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Kode $kode berhasil disalin',
+          style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),
+        ),
+        backgroundColor: const Color(0xFF0077CC),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Tampilkan maksimal 3 promo di Home
+    final promoTampil = _promos.take(3).toList();
+
     // Navbar ditangani oleh MainNavigation.
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: Colors.white,
       endDrawer: _buildSubmenuDrawer(),
       body: SafeArea(
-        child: SingleChildScrollView(
+        // DIPERBAIKI: tarik ke bawah untuk memuat ulang promo
+        child: RefreshIndicator(
+          onRefresh: _loadPromos,
+          child: SingleChildScrollView(
+          // DIPERBAIKI: supaya bisa ditarik walau konten pendek
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,6 +190,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 context
                                     .read<NotificationProvider>()
                                     .refresh();
+                                // DIPERBAIKI: muat ulang promo setelah kembali
+                                _loadPromos();
                               },
                               icon: const Icon(
                                 Icons.notifications_none_rounded,
@@ -175,11 +224,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
+                  // DIUBAH: bayangan dipertegas seperti contoh
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.12),
-                      blurRadius: 20,
-                      offset: const Offset(0, 6),
+                      color: Colors.black.withOpacity(0.18),
+                      blurRadius: 18,
+                      offset: const Offset(0, 5),
                     ),
                   ],
                 ),
@@ -277,13 +327,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Container(
                         height: 40,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
+                        // DIUBAH: garis pinggir dihapus, diganti bayangan
                         decoration: BoxDecoration(
                           color: const Color(0xFFEBF3FC),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: Colors.grey.shade400,
-                            width: 1.0,
-                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.15),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
                         child: Row(
                           children: [
@@ -356,22 +410,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
               const SizedBox(height: 18),
 
-              // 3. BANNER PROMO
-              _buildPromoCard(
-                title: 'Promo Weekend!',
-                subtitle: 'Diskon 20% semua rute · Kode: WEEKEND20',
-              ),
-
-              const SizedBox(height: 12),
-
-              _buildPromoCard(
-                title: 'Promo Tahun Baru!',
-                subtitle: 'Diskon 50% semua rute · Kode: NEWYEAR',
-              ),
-
-              const SizedBox(height: 18),
-
-              // 4. SECTION LAYANAN
+              // 3. SECTION LAYANAN
               Text(
                 'Layanan',
                 style: GoogleFonts.poppins(
@@ -417,9 +456,34 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 18),
+
+              // 4. SECTION PROMO (di bawah Layanan, kode bisa disalin)
+              // Data promo diambil dari admin lewat backend.
+              // Jika tidak ada promo aktif, bagian ini disembunyikan.
+              if (promoTampil.isNotEmpty) ...[
+                Text(
+                  'Promo',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                for (int i = 0; i < promoTampil.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  _buildPromoCard(
+                    title: promoTampil[i].name,
+                    description: promoTampil[i].discountLabel,
+                    code: promoTampil[i].code,
+                  ),
+                ],
+                const SizedBox(height: 12),
+              ],
             ],
           ),
+        ),
         ),
       ),
     );
@@ -434,13 +498,17 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 12),
+      // DIUBAH: garis pinggir dihapus, diganti bayangan
       decoration: BoxDecoration(
         color: const Color(0xFFEBF3FC),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: Colors.grey.shade400,
-          width: 1.0,
-        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
@@ -478,10 +546,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // CARD PROMO
+  // CARD PROMO (menerima code & description langsung dari PromoModel)
   Widget _buildPromoCard({
     required String title,
-    required String subtitle,
+    required String description,
+    required String code,
   }) {
     return Container(
       width: double.infinity,
@@ -510,12 +579,62 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            subtitle,
+            description,
             style: GoogleFonts.poppins(
               fontSize: 11.5,
               color: Colors.grey.shade700,
             ),
           ),
+          if (code.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            // DIUBAH: garis putus-putus dihapus, diganti bayangan
+            Container(
+              width: double.infinity,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.10),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      code,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // DIUBAH: tulisan "Salin" diganti ikon salin
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _salinKode(code),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4),
+                      child: Icon(
+                        Icons.copy_rounded,
+                        size: 18,
+                        color: Color(0xFF0077CC),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
