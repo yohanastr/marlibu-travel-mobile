@@ -35,7 +35,8 @@ class GoogleAuthButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white,
           foregroundColor: Colors.black87,
-          side: BorderSide(color: Colors.grey.shade400, width: 1.0),
+          // Tanpa stroke, hanya shadow
+          side: BorderSide.none,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),

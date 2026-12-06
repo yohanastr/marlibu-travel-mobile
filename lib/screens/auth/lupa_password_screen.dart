@@ -20,11 +20,12 @@ class LupaPasswordScreen extends StatefulWidget {
 }
 
 class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
-  final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _authService = AuthService();
 
   bool _isLoading = false;
+  bool _submitted = false;
+  String? _emailError;
 
   static const Color primaryBlue = Color(0xFF0874B9);
   static const Color orange = Color(0xFFFF914D);
@@ -56,7 +57,13 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
   Future<void> _handleSendOtp() async {
     FocusScope.of(context).unfocus();
 
-    if (!_formKey.currentState!.validate()) {
+    final error = _validateEmail(_emailController.text);
+    setState(() {
+      _submitted = true;
+      _emailError = error;
+    });
+
+    if (error != null) {
       return;
     }
 
@@ -140,6 +147,82 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
     }
   }
 
+  // Kolom email tanpa stroke; garis merah hanya muncul saat error.
+  Widget _buildEmailField() {
+    final OutlineInputBorder tanpaGaris = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide.none,
+    );
+
+    final OutlineInputBorder garisError = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: Colors.red, width: 1.2),
+    );
+
+    final OutlineInputBorder border =
+        _emailError != null ? garisError : tanpaGaris;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Shadow lembut di sekitar kolom input
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: TextField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.done,
+            onChanged: (value) {
+              // Setelah pernah dicoba kirim, cek ulang saat mengetik
+              if (_submitted) {
+                setState(() => _emailError = _validateEmail(value));
+              }
+            },
+            onSubmitted: (_) {
+              if (!_isLoading) _handleSendOtp();
+            },
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: const Color(0xFF4B5870),
+            ),
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
+              border: border,
+              enabledBorder: border,
+              focusedBorder: border,
+            ),
+          ),
+        ),
+        if (_emailError != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            _emailError!,
+            style: GoogleFonts.poppins(
+              fontSize: 10,
+              color: Colors.red,
+              height: 1.2,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -221,6 +304,7 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
 
                           const SizedBox(height: 12),
 
+                          // Kartu tanpa stroke, hanya shadow
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(
@@ -238,76 +322,22 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
                                 ),
                               ],
                             ),
-                            child: Form(
-                              key: _formKey,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Alamat Email Terdaftar',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF4B5870),
-                                    ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Alamat Email Terdaftar',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF4B5870),
                                   ),
+                                ),
 
-                                  const SizedBox(height: 8),
+                                const SizedBox(height: 8),
 
-                                  TextFormField(
-                                    controller: _emailController,
-                                    keyboardType: TextInputType.emailAddress,
-                                    textInputAction: TextInputAction.done,
-                                    validator: _validateEmail,
-                                    onFieldSubmitted: (_) {
-                                      if (!_isLoading) _handleSendOtp();
-                                    },
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      color: const Color(0xFF4B5870),
-                                    ),
-                                    decoration: InputDecoration(
-                                      isDense: true,
-                                      filled: true,
-                                      fillColor: Colors.white,
-                                      contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 11,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(
-                                          color: Color(0xFFD5DCE5),
-                                        ),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(
-                                          color: Color(0xFFD5DCE5),
-                                        ),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(
-                                          color: primaryBlue,
-                                        ),
-                                      ),
-                                      errorBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(
-                                          color: Colors.red,
-                                        ),
-                                      ),
-                                      focusedErrorBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(
-                                          color: Colors.red,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                _buildEmailField(),
+                              ],
                             ),
                           ),
 

@@ -214,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // INPUT FIELD
+  // INPUT FIELD (tanpa stroke; garis merah hanya muncul saat error)
 
   Widget _buildInput({
     required String label,
@@ -227,6 +227,19 @@ class _LoginScreenState extends State<LoginScreen> {
     TextInputAction textInputAction = TextInputAction.next,
     FocusNode? focusNode,
   }) {
+    final OutlineInputBorder tanpaGaris = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide.none,
+    );
+
+    final OutlineInputBorder garisError = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(
+        color: AppColors.error,
+        width: 1.2,
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -296,27 +309,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       onPressed: onVisibilityToggle,
                     ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(
-                  color: Colors.grey.shade400,
-                  width: 1.0,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(
-                  color: hasError ? AppColors.error : Colors.grey.shade400,
-                  width: 1.0,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(
-                  color: hasError ? AppColors.error : primaryBlue,
-                  width: 1.2,
-                ),
-              ),
+              border: tanpaGaris,
+              enabledBorder: hasError ? garisError : tanpaGaris,
+              focusedBorder: hasError ? garisError : tanpaGaris,
             ),
           ),
         ),
@@ -416,7 +411,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 12),
 
-                        // CARD LOGIN
+                        // CARD LOGIN (tanpa stroke, hanya shadow)
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(
@@ -428,10 +423,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           decoration: BoxDecoration(
                             color: lightBlue,
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: primaryBlue.withValues(alpha: 0.20),
-                              width: 1.0,
-                            ),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.12),

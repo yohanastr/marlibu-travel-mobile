@@ -286,6 +286,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
                           const SizedBox(height: 32),
 
+                          // Kotak OTP tanpa stroke: kotak aktif/terisi ditandai
+                          // lewat shadow bernuansa biru.
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: List.generate(4, (index) {
@@ -299,12 +301,15 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: isActive
-                                        ? primaryBlue
-                                        : const Color(0xFFD5DCE5),
-                                    width: isActive ? 1.5 : 1.0,
-                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: isActive
+                                          ? primaryBlue.withValues(alpha: 0.28)
+                                          : Colors.black.withValues(alpha: 0.10),
+                                      blurRadius: isActive ? 10 : 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
                                 ),
                                 child: Center(
                                   child: TextFormField(

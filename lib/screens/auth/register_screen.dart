@@ -116,10 +116,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
+  // Dekorasi kolom input: tanpa stroke. Garis merah hanya muncul saat error.
   InputDecoration decoration({
     String? hint,
     Widget? suffix,
   }) {
+    final OutlineInputBorder tanpaGaris = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide.none,
+    );
+
     return InputDecoration(
       hintText: hint,
       hintStyle: GoogleFonts.poppins(
@@ -138,20 +144,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         minWidth: 35,
         minHeight: 35,
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(
-          color: Colors.grey.shade400,
-          width: 1.0,
-        ),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(
-          color: _biru,
-          width: 1.2,
-        ),
-      ),
+      border: tanpaGaris,
+      enabledBorder: tanpaGaris,
+      focusedBorder: tanpaGaris,
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(
@@ -484,17 +479,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    // 3. CARD FORM BIRU MUDA (gaya kartu promo di Home)
+                    // 3. CARD FORM BIRU MUDA (tanpa stroke, hanya shadow)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                       decoration: BoxDecoration(
                         color: _biruMuda,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: _biru.withValues(alpha: 0.20),
-                          width: 1.0,
-                        ),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.12),
