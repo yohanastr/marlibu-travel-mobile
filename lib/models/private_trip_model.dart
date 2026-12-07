@@ -133,6 +133,8 @@ class PrivateTripOrder {
   final int jumlahPenumpang;
   final String titikJemput;
   final String linkMaps;
+  // BARU: AREA - 'malang' atau 'surabaya'
+  final String pickupArea;
   final DateTime tanggalJemput;
   final String jamJemput; // format HH:mm
 
@@ -142,9 +144,22 @@ class PrivateTripOrder {
     required this.jumlahPenumpang,
     required this.titikJemput,
     required this.linkMaps,
+    required this.pickupArea,
     required this.tanggalJemput,
     required this.jamJemput,
   });
+
+  // BARU: AREA - label untuk ditampilkan ke pelanggan
+  String get pickupAreaLabel {
+    switch (pickupArea) {
+      case 'malang':
+        return 'Malang Raya';
+      case 'surabaya':
+        return 'Surabaya Raya';
+      default:
+        return '-';
+    }
+  }
 }
 
 // Hasil dari POST /mobile/private-trips/bookings

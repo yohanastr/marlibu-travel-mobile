@@ -30,7 +30,8 @@ class PrivateTripService {
     }
   }
 
-  // Backend membalas { success, data: ... }, ApiClient membungkusnya lagi di 'data'
+  // Backend membalas { success, data: ... },
+  // ApiClient membungkusnya lagi di 'data'
   dynamic _payload(Map<String, dynamic> res) {
     final body = res['data'];
     return body is Map ? body['data'] : null;
@@ -50,9 +51,24 @@ class PrivateTripService {
         .toList();
   }
 
+  // GET /mobile/private-trips/limits
+  // Batas maksimal penumpang = kapasitas unit terbesar
+  Future<int> getMaxPassengers() async {
+    final res = await ApiClient.get('$_base/limits');
+    _ensureSuccess(res, 'Gagal memuat batas penumpang');
+
+    final payload = _payload(res);
+    if (payload is! Map) return 0;
+
+    final raw = payload['max_passengers']?.toString() ?? '';
+    return (num.tryParse(raw) ?? 0).round();
+  }
+
   // GET /mobile/private-trips/units?passengers=N
   Future<List<PrivateTripUnit>> getUnits(int passengers) async {
-    final res = await ApiClient.get('$_base/units?passengers=$passengers');
+    final res = await ApiClient.get(
+      '$_base/units?passengers=$passengers',
+    );
     _ensureSuccess(res, 'Gagal memuat daftar kendaraan');
 
     final payload = _payload(res);
@@ -83,7 +99,9 @@ class PrivateTripService {
     }
 
     final discount =
-        num.tryParse((data['discount_amount'] ?? 0).toString())?.round() ?? 0;
+        num.tryParse((data['discount_amount'] ?? 0).toString())
+                ?.round() ??
+            0;
 
     return PrivateTripPromoResult(
       code: (data['promo_code'] ?? data['code'] ?? code).toString(),
@@ -106,6 +124,8 @@ class PrivateTripService {
       'contact_phone': order.noHp,
       'pickup_address': order.titikJemput,
       'pickup_maps_link': order.linkMaps,
+      // BARU: AREA
+      'pickup_area': order.pickupArea,
       'pickup_date': FormatHelper.tanggalApi(order.tanggalJemput),
       'pickup_time': order.jamJemput,
       'notes': '',

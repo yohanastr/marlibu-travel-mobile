@@ -15,10 +15,10 @@ BoxDecoration _cardDecoration() {
     borderRadius: BorderRadius.circular(20),
     boxShadow: [
       BoxShadow(
-        color: Colors.black.withOpacity(0.06),
-        spreadRadius: 2,
-        blurRadius: 15,
-        offset: const Offset(0, 5),
+        color: Colors.black.withOpacity(0.10),
+        spreadRadius: 1,
+        blurRadius: 16,
+        offset: const Offset(0, 6),
       ),
     ],
   );
@@ -83,6 +83,71 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
     }
   }
 
+  // BARU: AREA - banner informasi area layanan penjemputan
+  Widget _buildAreaInfoBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F1FA),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0077CC).withOpacity(0.12),
+            spreadRadius: 1,
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0077CC).withOpacity(0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.location_on_outlined,
+              size: 18,
+              color: Color(0xFF0077CC),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Area Layanan Penjemputan',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF0077CC),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Melayani penjemputan di area Malang dan '
+                  'Surabaya. '
+                  'Penjemputan di luar area tersebut belum tersedia.',
+                  textAlign: TextAlign.justify,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10.5,
+                    height: 1.5,
+                    color: const Color(0xFF4A5568),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final filtered = _cities.where((city) {
@@ -105,7 +170,7 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
                 14,
                 10,
                 20,
-                6,
+                10,
               ),
               child: InkWell(
                 onTap: () => Navigator.pop(context),
@@ -139,35 +204,24 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
             ),
 
             // ==========================================================
-            // SEARCH BAR
+            // SEARCH BAR (PUTIH, TANPA GARIS PINGGIR, DENGAN SHADING)
             // ==========================================================
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 20,
               ),
               child: Container(
-                height: 42,
+                height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEBF3FC),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: const Color(0xFF0077CC)
-                        .withOpacity(0.18),
-                    width: 1,
-                  ),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0077CC)
-                          .withOpacity(0.10),
-                      blurRadius: 10,
+                      color: Colors.black.withOpacity(0.07),
+                      blurRadius: 14,
                       spreadRadius: 1,
-                      offset: const Offset(0, 3),
-                    ),
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.035),
-                      blurRadius: 5,
-                      offset: const Offset(0, 2),
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
@@ -178,42 +232,54 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
                     setState(() => _searchQuery = val);
                   },
                   style: GoogleFonts.poppins(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: Colors.black87,
                   ),
                   decoration: InputDecoration(
                     hintText: 'Cari kota wisata...',
                     hintStyle: GoogleFonts.poppins(
-                      fontSize: 11.5,
-                      color: const Color(0xFF718096),
+                      fontSize: 12,
+                      color: const Color(0xFF94A3B8),
                       fontWeight: FontWeight.w400,
                     ),
                     prefixIcon: const Padding(
-                      padding: EdgeInsets.only(left: 12, right: 6),
+                      padding: EdgeInsets.only(left: 14, right: 8),
                       child: Icon(
                         Icons.search_rounded,
-                        size: 18,
-                        color: Color(0xFF4A5568),
+                        size: 19,
+                        color: Color(0xFF0077CC),
                       ),
                     ),
                     prefixIconConstraints: const BoxConstraints(
-                      minWidth: 34,
-                      minHeight: 34,
+                      minWidth: 38,
+                      minHeight: 38,
                     ),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     isDense: true,
                     contentPadding: const EdgeInsets.only(
-                      bottom: 3,
-                      right: 12,
+                      bottom: 2,
+                      right: 14,
                     ),
                   ),
                 ),
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
+
+            // ==========================================================
+            // BARU: AREA - BANNER AREA LAYANAN PENJEMPUTAN
+            // ==========================================================
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+              ),
+              child: _buildAreaInfoBanner(),
+            ),
+
+            const SizedBox(height: 14),
 
             // ==========================================================
             // BODY
@@ -308,7 +374,7 @@ class _PrivateTripScreenState extends State<PrivateTripScreen> {
       onRefresh: _loadCities,
       color: const Color(0xFF0077CC),
       child: ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
         itemCount: filtered.length,
         itemBuilder: (context, index) {
           return _buildCityCard(filtered[index]);
@@ -561,7 +627,18 @@ class DetailPrivateTripScreen extends StatelessWidget {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
-                    decoration: _cardDecoration(),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8F1FA),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.10),
+                          spreadRadius: 1,
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
                     child: Row(
                       crossAxisAlignment:
                           CrossAxisAlignment.start,
@@ -621,7 +698,10 @@ class DetailPrivateTripScreen extends StatelessWidget {
                             color: const Color(0xFF0077CC),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const Divider(
+                          height: 18,
+                          color: Colors.black12,
+                        ),
                         if (city.destinations.isEmpty)
                           Text(
                             'Destinasi belum ditentukan.',
@@ -631,61 +711,36 @@ class DetailPrivateTripScreen extends StatelessWidget {
                             ),
                           )
                         else
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics:
-                                const NeverScrollableScrollPhysics(),
-                            itemCount: city.destinations.length,
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              mainAxisSpacing: 10,
-                              crossAxisSpacing: 12,
-                              childAspectRatio: 3.1,
-                            ),
-                            itemBuilder: (context, index) {
-                              final destinasi =
-                                  city.destinations[index];
-
-                              return Container(
-                                padding:
-                                    const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0077CC),
-                                  borderRadius:
-                                      BorderRadius.circular(10),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
+                          ...city.destinations.map((destinasi) {
+                            return Padding(
+                              padding:
+                                  const EdgeInsets.only(bottom: 8),
+                              child: Row(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 1),
+                                    child: Icon(
                                       Icons.place_outlined,
-                                      size: 14,
-                                      color: Colors.white,
+                                      size: 16,
+                                      color: Color(0xFF0077CC),
                                     ),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        destinasi.name,
-                                        maxLines: 1,
-                                        overflow:
-                                            TextOverflow.ellipsis,
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 11.5,
-                                          fontWeight:
-                                              FontWeight.w600,
-                                          color: Colors.white,
-                                        ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      destinasi.name,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11.5,
+                                        color: Colors.black87,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
                       ],
                     ),
                   ),
@@ -702,7 +757,7 @@ class DetailPrivateTripScreen extends StatelessWidget {
                           CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Sudah Termasuk',
+                          'Fasilitas',
                           style: GoogleFonts.poppins(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
