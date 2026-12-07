@@ -339,7 +339,7 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
       onRefresh: _loadRiwayat,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
         itemCount: filteredList.length,
         itemBuilder: (context, i) => _buildRiwayatCard(context, filteredList[i]),
       ),
@@ -491,17 +491,17 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
     final status = item['status']!;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey.shade400),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+            color: Colors.black.withOpacity(0.11),
+            blurRadius: 18,
+            spreadRadius: 1,
+            offset: const Offset(0, 6),
           ),
         ],
       ),

@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/profile_summary_model.dart';
+import '../../services/booking_history_service.dart';
 import '../../services/customer_service.dart';
+
+const _blue = Color(0xFF0077CC);
+const _orange = Color(0xFFFF852D);
+const _softBlue = Color(0xFFEBF3FC);
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -13,6 +18,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final CustomerService _service = CustomerService();
+  final BookingHistoryService _bookingService = BookingHistoryService();
 
   bool _isEditing = false;
   bool _isLoading = true;
@@ -21,6 +27,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // Statistik & riwayat dari backend
   ProfileSummary? _summary;
+  int _fallbackTotalTrips = 0;
+  int _fallbackPrivateTrips = 0;
+  List<TripHistoryItem> _fallbackHistory = [];
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
@@ -68,6 +77,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ? summaryResult['summary'] as ProfileSummary
           : null;
 
+      // Fallback dari BookingHistoryService jika totalTrips / privateTrips masih 0
+      final needsFallback = (_summary == null) ||
+          (_summary!.totalTrips == 0 && _summary!.privateTrips == 0);
+
+      if (needsFallback) {
+        try {
+          final bookings = await _bookingService.getMyBookings();
+          if (!mounted) return;
+
+          final activeBookings = bookings.where((b) {
+            final st = (b['booking_status'] ?? b['status'] ?? '')
+                .toString()
+                .toLowerCase();
+            return !['cancel', 'batal', 'expire', 'refund'].any(st.contains);
+          }).toList();
+
+          _fallbackTotalTrips = activeBookings.length;
+          _fallbackPrivateTrips = activeBookings.where((b) {
+            final type = (b['booking_type'] ?? b['layanan'] ?? '')
+                .toString()
+                .toLowerCase();
+            return type.contains('private');
+          }).length;
+
+          _fallbackHistory = bookings
+              .map((b) => TripHistoryItem.fromJson(Map<String, dynamic>.from(b)))
+              .toList();
+        } catch (_) {
+          _fallbackTotalTrips = 0;
+          _fallbackPrivateTrips = 0;
+          _fallbackHistory = [];
+        }
+      } else {
+        _fallbackTotalTrips = 0;
+        _fallbackPrivateTrips = 0;
+        _fallbackHistory = [];
+      }
+
       setState(() => _isLoading = false);
     } else {
       setState(() {
@@ -76,6 +123,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
             profileResult['message']?.toString() ?? 'Gagal memuat profil';
       });
     }
+  }
+
+  int get _displayTotalTrips {
+    final fromSummary = _summary?.totalTrips ?? 0;
+    return fromSummary > 0 ? fromSummary : _fallbackTotalTrips;
+  }
+
+  int get _displayPrivateTrips {
+    final fromSummary = _summary?.privateTrips ?? 0;
+    return fromSummary > 0 ? fromSummary : _fallbackPrivateTrips;
+  }
+
+  List<TripHistoryItem> get _displayHistory {
+    final fromSummary = _summary?.history ?? [];
+    return fromSummary.isNotEmpty ? fromSummary : _fallbackHistory;
   }
 
   // Simpan perubahan ke backend
@@ -111,10 +173,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showSnackBar(String message) {
+    ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message, style: GoogleFonts.poppins(fontSize: 12)),
+        content: Text(
+          message,
+          style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),
+        ),
+        backgroundColor: _blue,
         behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -136,12 +204,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 width: 54,
                 height: 54,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0077CC).withOpacity(0.12),
+                  color: _softBlue,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.check_circle_rounded,
-                  color: Color(0xFF0077CC),
+                  color: _blue,
                   size: 34,
                 ),
               ),
@@ -149,9 +217,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text(
                 'Berhasil Disimpan',
                 style: GoogleFonts.poppins(
-                  fontSize: 15.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  color: _blue,
                 ),
               ),
               const SizedBox(height: 6),
@@ -159,21 +227,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 'Perubahan informasi pribadi Anda telah berhasil disimpan.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
-                  fontSize: 12,
+                  fontSize: 11.5,
                   height: 1.45,
-                  color: Colors.grey.shade600,
+                  color: Colors.grey.shade700,
                 ),
               ),
               const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,
+                height: 38,
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF8A34),
+                    backgroundColor: _orange,
                     foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    elevation: 2,
+                    shadowColor: _orange.withOpacity(0.35),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -181,7 +250,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Text(
                     'OK',
                     style: GoogleFonts.poppins(
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -202,32 +271,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.wifi_off_rounded, size: 44, color: Colors.grey),
+            Container(
+              width: 68,
+              height: 68,
+              decoration: const BoxDecoration(
+                color: _softBlue,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.wifi_off_rounded,
+                size: 34,
+                color: _orange,
+              ),
+            ),
             const SizedBox(height: 12),
             Text(
               _errorMessage ?? 'Gagal memuat profil',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
-                fontSize: 13,
+                fontSize: 12.5,
                 color: Colors.grey.shade700,
               ),
             ),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _loadProfile,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF8A34),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            SizedBox(
+              height: 38,
+              child: ElevatedButton(
+                onPressed: _loadProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _orange,
+                  foregroundColor: Colors.white,
+                  elevation: 2,
+                  shadowColor: _orange.withOpacity(0.35),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-              ),
-              child: Text(
-                'Coba Lagi',
-                style: GoogleFonts.poppins(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+                child: Text(
+                  'Coba Lagi',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -239,18 +325,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // Tampilan daftar riwayat (atau pesan kosong)
   List<Widget> _buildHistoryList() {
-    final history = _summary?.history ?? [];
+    final history = _displayHistory;
 
     if (history.isEmpty) {
       return [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+          decoration: BoxDecoration(
+            color: _softBlue,
+            borderRadius: BorderRadius.circular(10),
+          ),
           child: Center(
             child: Text(
               'Belum ada riwayat perjalanan',
               style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: Colors.grey.shade600,
+                fontSize: 11.5,
+                color: Colors.grey.shade700,
               ),
             ),
           ),
@@ -272,18 +363,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Color _statusColor(String status) {
-    switch (status) {
+    switch (status.toLowerCase()) {
       case 'completed':
-        return const Color(0xFF0077CC); // biru
+        return _blue;
       case 'confirmed':
-        return const Color(0xFF2E9E5B); // hijau
+        return const Color(0xFF2E9E5B);
       case 'pending':
-        return const Color(0xFFFF8A34); // oranye
+        return _orange;
       case 'cancelled':
       case 'refunded':
-        return const Color(0xFFD64545); // merah
+        return const Color(0xFFD64545);
       default:
-        return Colors.grey.shade600;
+        return Colors.grey.shade700;
     }
   }
 
@@ -292,7 +383,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: CircularProgressIndicator(color: _blue)),
       );
     }
 
@@ -314,27 +405,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // 1. Bagian Header Atas
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.only(top: 36.0, bottom: 24.0),
+                padding: const EdgeInsets.only(top: 32.0, bottom: 22.0),
                 child: Column(
                   children: [
                     Container(
-                      width: 72,
-                      height: 72,
+                      width: 74,
+                      height: 74,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD6E6FA),
+                        color: _softBlue,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.10),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
+                            color: Colors.black.withOpacity(0.14),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
                           ),
                         ],
                       ),
                       child: const Icon(
-                        Icons.person,
-                        size: 44,
-                        color: Color(0xFF0077CC),
+                        Icons.person_rounded,
+                        size: 42,
+                        color: _blue,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -342,8 +433,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _nameController.text,
                       style: GoogleFonts.poppins(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
                       ),
                     ),
                     Text(
@@ -351,16 +442,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w400,
-                        color: Colors.grey.shade600,
+                        color: Colors.grey.shade700,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      'Aktif',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF0077CC),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _softBlue,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'Aktif',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: _blue,
+                        ),
                       ),
                     ),
                   ],
@@ -368,7 +469,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
 
-            // 2. Area Latar Biru Full Mentok Kanan-Kiri & Bawah
+            // 2. Area Latar Biru Lembut Full Mentok Kanan-Kiri & Bawah
             SliverFillRemaining(
               hasScrollBody: false,
               child: Stack(
@@ -382,10 +483,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     bottom: 0,
                     child: Container(
                       decoration: const BoxDecoration(
-                        color: Color(0xFFDCE9F9),
+                        color: _softBlue,
                         borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(30),
-                          topRight: Radius.circular(30),
+                          topLeft: Radius.circular(28),
+                          topRight: Radius.circular(28),
                         ),
                       ),
                     ),
@@ -410,7 +511,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     style: GoogleFonts.poppins(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.black87,
+                                      color: _blue,
                                     ),
                                   ),
                                   GestureDetector(
@@ -427,14 +528,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           },
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 3,
+                                        horizontal: 14,
+                                        vertical: 5,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: _isEditing
-                                            ? const Color(0xFF0077CC)
-                                            : const Color(0xFFFF8A34),
-                                        borderRadius: BorderRadius.circular(12),
+                                        color: _isEditing ? _blue : _orange,
+                                        borderRadius: BorderRadius.circular(10),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: (_isEditing
+                                                    ? _blue
+                                                    : _orange)
+                                                .withOpacity(0.30),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ],
                                       ),
                                       child: Text(
                                         _isSaving
@@ -487,10 +596,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 style: GoogleFonts.poppins(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
+                                  color: _blue,
                                 ),
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 12),
                               ..._buildHistoryList(),
                             ],
                           ),
@@ -499,30 +608,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
 
-                  // 5. Kartu Statistik Melayang dengan Shadow Tegas
+                  // 5. Kartu Statistik Melayang Senada dengan Card Home
                   Positioned(
                     top: 0,
                     child: Container(
-                      width: 270,
+                      width: 276,
                       height: 76,
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: Colors.grey.shade400,
-                          width: 1.0,
-                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF1E3A5F).withOpacity(0.16),
+                            color: Colors.black.withOpacity(0.18),
                             blurRadius: 18,
-                            spreadRadius: 1,
-                            offset: const Offset(0, 7),
-                          ),
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.06),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
+                            offset: const Offset(0, 5),
                           ),
                         ],
                       ),
@@ -530,18 +629,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           Expanded(
                             child: _buildStatColumn(
-                              count: '${_summary?.totalTrips ?? 0}',
+                              count: '$_displayTotalTrips',
                               label: 'Perjalanan',
                             ),
                           ),
                           Container(
-                            width: 1.0,
-                            height: double.infinity,
-                            color: Colors.grey.shade400,
+                            width: 1,
+                            height: 42,
+                            color: Colors.grey.shade200,
                           ),
                           Expanded(
                             child: _buildStatColumn(
-                              count: '${_summary?.privateTrips ?? 0}',
+                              count: '$_displayPrivateTrips',
                               label: 'Privat Trip',
                             ),
                           ),
@@ -560,20 +659,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _card(Widget child) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF1E3A5F).withOpacity(0.12),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+              color: Colors.black.withOpacity(0.16),
+              blurRadius: 18,
+              offset: const Offset(0, 5),
             ),
           ],
         ),
@@ -587,9 +681,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Text(
           count,
           style: GoogleFonts.poppins(
-            fontSize: 28,
+            fontSize: 26,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF0077CC),
+            color: _blue,
             height: 1.1,
           ),
         ),
@@ -598,7 +692,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           label,
           style: GoogleFonts.poppins(
             fontSize: 11.5,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: Colors.black87,
           ),
         ),
@@ -616,7 +710,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4.0, bottom: 4.0),
+          padding: const EdgeInsets.only(bottom: 4.0),
           child: Text(
             label,
             style: GoogleFonts.poppins(
@@ -628,13 +722,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         Container(
           decoration: BoxDecoration(
-            color: enabled ? const Color(0xFFF8FBFF) : Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            color: _softBlue,
+            borderRadius: BorderRadius.circular(10),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+                color: Colors.black.withOpacity(0.10),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -644,37 +738,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
             keyboardType: keyboardType,
             onChanged: (_) => setState(() {}),
             style: GoogleFonts.poppins(
-              fontSize: 12.5,
+              fontSize: 11.5,
               fontWeight: FontWeight.w500,
-              color: Colors.black87,
+              color: enabled ? Colors.black87 : Colors.grey.shade700,
             ),
             decoration: InputDecoration(
               isDense: true,
               filled: true,
               fillColor: Colors.transparent,
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
+                horizontal: 12,
+                vertical: 11,
               ),
-              disabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: Colors.grey.shade400,
-                  width: 1.0,
-                ),
-              ),
+              disabledBorder: InputBorder.none,
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(
-                  color: Color(0xFF0077CC),
-                  width: 1.3,
+                  color: _blue,
+                  width: 1.2,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(
-                  color: Color(0xFF0077CC),
-                  width: 1.5,
+                  color: _orange,
+                  width: 1.4,
                 ),
               ),
             ),
@@ -693,25 +781,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12.0),
-      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+      margin: const EdgeInsets.only(bottom: 10.0),
+      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 11.0),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.grey.shade400,
-          width: 1.0,
-        ),
+        color: _softBlue,
+        borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
@@ -725,7 +809,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         from,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
-                          fontSize: 12.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: Colors.black87,
                         ),
@@ -734,9 +818,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 6.0),
                       child: Icon(
-                        Icons.arrow_right_alt,
-                        size: 16,
-                        color: Colors.black87,
+                        Icons.arrow_right_alt_rounded,
+                        size: 18,
+                        color: _orange,
                       ),
                     ),
                     Flexible(
@@ -744,7 +828,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         to,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
-                          fontSize: 12.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: Colors.black87,
                         ),
@@ -757,18 +841,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   date,
                   style: GoogleFonts.poppins(
                     fontSize: 10.5,
-                    color: Colors.grey.shade600,
+                    color: Colors.grey.shade700,
                   ),
                 ),
               ],
             ),
           ),
-          Text(
-            status,
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: statusColor,
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              status,
+              style: GoogleFonts.poppins(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: statusColor,
+              ),
             ),
           ),
         ],

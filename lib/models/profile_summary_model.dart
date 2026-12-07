@@ -19,13 +19,15 @@ class TripHistoryItem {
     final rawDate = json['departure_datetime']?.toString();
 
     return TripHistoryItem(
-      id: int.parse(json['id'].toString()),
+      id: int.tryParse(json['id']?.toString() ?? '') ?? 0,
       bookingCode: (json['booking_code'] ?? '').toString(),
-      status: (json['status'] ?? '').toString(),
+      status: (json['status'] ?? json['booking_status'] ?? '').toString(),
       originCity: (json['origin_city'] ?? '-').toString(),
       destinationCity: (json['destination_city'] ?? '-').toString(),
       // Format dari server: "2026-09-02 08:00:00"
-      departure: rawDate == null ? null : DateTime.tryParse(rawDate.replaceFirst(' ', 'T')),
+      departure: rawDate == null
+          ? null
+          : DateTime.tryParse(rawDate.replaceFirst(' ', 'T')),
     );
   }
 
@@ -43,7 +45,7 @@ class TripHistoryItem {
 
   /// Label status untuk ditampilkan ke pengguna
   String get statusLabel {
-    switch (status) {
+    switch (status.toLowerCase()) {
       case 'completed':
         return 'Selesai';
       case 'confirmed':
@@ -72,13 +74,45 @@ class ProfileSummary {
   });
 
   factory ProfileSummary.fromJson(Map<String, dynamic> json) {
-    final list = (json['history'] as List? ?? [])
-        .map((e) => TripHistoryItem.fromJson(Map<String, dynamic>.from(e as Map)))
-        .toList();
+    final source = json['data'] is Map
+        ? Map<String, dynamic>.from(json['data'] as Map)
+        : json;
+
+    int parseInt(List<String> keys) {
+      for (final key in keys) {
+        final val = source[key];
+        if (val == null) continue;
+        if (val is int) return val;
+        if (val is num) return val.toInt();
+        final parsedInt = int.tryParse(val.toString().trim());
+        if (parsedInt != null) return parsedInt;
+        final parsedDouble = double.tryParse(val.toString().trim());
+        if (parsedDouble != null) return parsedDouble.toInt();
+      }
+      return 0;
+    }
+
+    final dynamic rawHistory = source['history'] ?? source['riwayat'];
+    final List<TripHistoryItem> list = rawHistory is List
+        ? rawHistory
+            .whereType()
+            .map((e) => TripHistoryItem.fromJson(Map<String, dynamic>.from(e)))
+            .toList()
+        : <TripHistoryItem>[];
 
     return ProfileSummary(
-      totalTrips: int.parse((json['total_trips'] ?? 0).toString()),
-      privateTrips: int.parse((json['private_trips'] ?? 0).toString()),
+      totalTrips: parseInt([
+        'total_trips',
+        'totalTrips',
+        'total_perjalanan',
+        'total_bookings',
+      ]),
+      privateTrips: parseInt([
+        'private_trips',
+        'privateTrips',
+        'total_private_trip',
+        'private_bookings',
+      ]),
       history: list,
     );
   }

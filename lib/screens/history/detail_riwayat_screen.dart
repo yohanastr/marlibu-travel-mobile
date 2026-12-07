@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+const _blue = Color(0xFF0077CC);
+const _orange = Color(0xFFFF852D);
+const _softBlue = Color(0xFFEBF3FC);
+
 class DetailRiwayatScreen extends StatelessWidget {
   final Map<String, String> booking;
 
@@ -15,11 +19,11 @@ class DetailRiwayatScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(14, 14, 20, 24),
+          padding: const EdgeInsets.fromLTRB(14, 14, 20, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header "< Detail E-Tiket" (Disamakan dengan gaya HomeScreen)
+              // Header "< Detail E-Tiket"
               InkWell(
                 onTap: () => Navigator.pop(context),
                 borderRadius: BorderRadius.circular(10),
@@ -49,7 +53,7 @@ class DetailRiwayatScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Kartu E-Tiket Utama
+              // Kartu E-Tiket Utama (tanpa border + shadow tegas)
               Padding(
                 padding: const EdgeInsets.only(left: 6),
                 child: Container(
@@ -58,12 +62,12 @@ class DetailRiwayatScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.grey.shade400, width: 1.0),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.08),
-                        blurRadius: 15,
-                        offset: const Offset(0, 5),
+                        color: Colors.black.withOpacity(0.11),
+                        blurRadius: 18,
+                        spreadRadius: 1,
+                        offset: const Offset(0, 6),
                       ),
                     ],
                   ),
@@ -82,7 +86,7 @@ class DetailRiwayatScreen extends StatelessWidget {
                                 style: GoogleFonts.poppins(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF0077CC),
+                                  color: _blue,
                                 ),
                               ),
                               Text(
@@ -102,7 +106,7 @@ class DetailRiwayatScreen extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: status == 'Dibatalkan'
                                   ? Colors.grey.shade600
-                                  : const Color(0xFF0077CC),
+                                  : _blue,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
@@ -144,7 +148,7 @@ class DetailRiwayatScreen extends StatelessWidget {
                                 '${booking['jamBerangkat']} WIB',
                                 style: GoogleFonts.poppins(
                                   fontSize: 11.5,
-                                  color: const Color(0xFF0077CC),
+                                  color: _blue,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -152,7 +156,7 @@ class DetailRiwayatScreen extends StatelessWidget {
                           ),
                           const Icon(
                             LucideIcons.arrowRight,
-                            color: Color(0xFFFF852D),
+                            color: _orange,
                             size: 22,
                           ),
                           Column(
@@ -177,7 +181,7 @@ class DetailRiwayatScreen extends StatelessWidget {
                                 '${booking['jamTiba']} WIB',
                                 style: GoogleFonts.poppins(
                                   fontSize: 11.5,
-                                  color: const Color(0xFF0077CC),
+                                  color: _blue,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -228,14 +232,14 @@ class DetailRiwayatScreen extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: const Color(0xFF0077CC),
+                              color: _blue,
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 20),
 
-                      // Kotak Kode QR E-Tiket (Disamakan dengan card promo #EBF3FC di HomeScreen)
+                      // Kotak Kode E-Tiket
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
@@ -243,31 +247,28 @@ class DetailRiwayatScreen extends StatelessWidget {
                           vertical: 16,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEBF3FC),
+                          color: _softBlue,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: const Color(0xFF0077CC).withOpacity(0.20),
-                            width: 1.0,
-                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _blue.withOpacity(0.10),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
                         child: Column(
                           children: [
-                            const Icon(
-                              LucideIcons.qrCode,
-                              size: 84,
-                              color: Colors.black87,
-                            ),
-                            const SizedBox(height: 6),
                             Text(
                               booking['kode'] ?? '-',
                               style: GoogleFonts.poppins(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1.5,
-                                color: const Color(0xFF0077CC),
+                                color: _blue,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 4),
                             Text(
                               'Tunjukkan kode ini kepada driver saat penjemputan',
                               textAlign: TextAlign.center,
