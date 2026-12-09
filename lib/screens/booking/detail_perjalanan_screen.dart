@@ -34,6 +34,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
   final TextEditingController _kedatanganController = TextEditingController();
   final Set<String> _kursiTerisi = {};
   bool _hasFetchedSeats = false;
+  double? _fetchedTicketPrice;
 
   bool get _isFormValid =>
       _keberangkatanController.text.trim().isNotEmpty &&
@@ -45,6 +46,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
     _keberangkatanController.addListener(() => setState(() {}));
     _kedatanganController.addListener(() => setState(() {}));
     _loadBookedSeatsCount();
+    _loadSchedulePriceIfNeeded();
   }
 
   @override
@@ -57,10 +59,19 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
   Future<String> _resolveToken() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      for (final key in ['token', 'auth_token', 'access_token', 'jwt_token', 'user_token']) {
+      for (final key in [
+        'token',
+        'auth_token',
+        'access_token',
+        'jwt_token',
+        'user_token',
+      ]) {
         final saved = prefs.getString(key)?.trim();
         if (saved != null && saved.isNotEmpty) {
-          return saved.replaceFirst(RegExp(r'^Bearer\s+', caseSensitive: false), '');
+          return saved.replaceFirst(
+            RegExp(r'^Bearer\s+', caseSensitive: false),
+            '',
+          );
         }
       }
     } catch (_) {}
@@ -77,6 +88,67 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
       headers['Authorization'] = 'Bearer $token';
     }
     return headers;
+  }
+
+  Uri? _parseMapsUri(String raw) {
+    final t = raw.trim();
+    if (t.isEmpty) return null;
+    final withScheme =
+        RegExp(r'^https?://', caseSensitive: false).hasMatch(t)
+            ? t
+            : 'https://$t';
+    final uri = Uri.tryParse(withScheme);
+    if (uri != null && uri.hasAuthority && uri.host.contains('.')) {
+      return uri;
+    }
+    return null;
+  }
+
+  Future<void> _openMapsLink(String raw) async {
+    final uri = _parseMapsUri(raw);
+    if (uri == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Link Google Maps belum valid',
+            style: GoogleFonts.poppins(fontSize: 12.5, color: Colors.white),
+          ),
+          backgroundColor: const Color(0xFFE53E3E),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final headers = await _headers();
+      await http
+          .post(
+            Uri.parse('$_baseUrl/utils/open-url'),
+            headers: headers,
+            body: jsonEncode({'url': uri.toString()}),
+          )
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {}
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Link: ${uri.toString()}',
+          style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),
+        ),
+        backgroundColor: const Color(0xFF0A64BC),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   String _normalizeKey(dynamic value) {
@@ -173,7 +245,8 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
     if (item['vehicle'] is Map) {
       final vMap = item['vehicle'] as Map;
       merged['vehicle_id'] ??= vMap['id'] ?? vMap['vehicle_id'];
-      merged['vehicle_name'] ??= vMap['name'] ?? vMap['vehicle_name'] ?? vMap['armada'];
+      merged['vehicle_name'] ??=
+          vMap['name'] ?? vMap['vehicle_name'] ?? vMap['armada'];
     }
     return merged;
   }
@@ -223,7 +296,10 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
     }
 
     final itemVehicleName = _normalizeKey(
-      item['vehicle_name'] ?? item['vehicleName'] ?? item['armada'] ?? item['name'],
+      item['vehicle_name'] ??
+          item['vehicleName'] ??
+          item['armada'] ??
+          item['name'],
     );
     if (targetVehicleName.isNotEmpty &&
         itemVehicleName.isNotEmpty &&
@@ -362,7 +438,10 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
 
     try {
       final response = await http
-          .get(Uri.parse('$_baseUrl/schedules/$scheduleId/seats'), headers: headers)
+          .get(
+            Uri.parse('$_baseUrl/schedules/$scheduleId/seats'),
+            headers: headers,
+          )
           .timeout(const Duration(seconds: 6));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -381,6 +460,32 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
         ..addAll(foundSeats);
       _hasFetchedSeats = true;
     });
+  }
+
+  Future<void> _loadSchedulePriceIfNeeded() async {
+    if (_resolveTicketPriceFromModel(widget.schedule) > 0) return;
+    final int scheduleId = widget.schedule.id;
+    if (scheduleId <= 0) return;
+
+    try {
+      final headers = await _headers();
+      final response = await http
+          .get(
+            Uri.parse('$_baseUrl/schedules/$scheduleId'),
+            headers: headers,
+          )
+          .timeout(const Duration(seconds: 6));
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          final price = _extractPriceFromMap(decoded);
+          if (price > 0 && mounted) {
+            setState(() => _fetchedTicketPrice = price);
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   int _parseMinutesFromBackendValue(dynamic raw) {
@@ -456,6 +561,106 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
     return c.length <= 3 ? c.toUpperCase() : c.substring(0, 3).toUpperCase();
   }
 
+  double _parsePriceValue(dynamic raw) {
+    if (raw == null) return 0;
+    if (raw is num) return raw.isFinite ? raw.toDouble() : 0;
+    final str = raw.toString().trim();
+    if (str.isEmpty) return 0;
+    final normalized = str.contains(',') && !str.contains('.')
+        ? str.replaceAll(',', '.')
+        : str.replaceAll(',', '');
+    final parsed = double.tryParse(normalized);
+    if (parsed != null && parsed.isFinite) return parsed;
+    final cleaned = str.replaceAll(RegExp(r'[^\d.-]'), '').trim();
+    if (cleaned.isEmpty) return 0;
+    return double.tryParse(cleaned) ?? 0;
+  }
+
+  double _extractPriceFromMap(Map map) {
+    const keys = [
+      'ticket_price',
+      'ticketPrice',
+      'price_per_seat',
+      'pricePerSeat',
+      'seat_price',
+      'seatPrice',
+      'harga_per_kursi',
+      'hargaPerKursi',
+      'harga_tiket',
+      'hargaTiket',
+      'price',
+      'harga',
+      'fare',
+      'tarif',
+    ];
+    for (final k in keys) {
+      if (map.containsKey(k) && map[k] != null) {
+        final p = _parsePriceValue(map[k]);
+        if (p > 0) return p;
+      }
+    }
+    for (final nested in ['schedule', 'jadwal', 'route', 'rute', 'data', 'raw']) {
+      if (map[nested] is Map) {
+        final p = _extractPriceFromMap(map[nested] as Map);
+        if (p > 0) return p;
+      }
+    }
+    return 0;
+  }
+
+  double _resolveTicketPriceFromModel(ScheduleModel s) {
+    final dyn = s as dynamic;
+    try {
+      final candidates = [
+        dyn?.ticketPrice,
+        dyn?.ticket_price,
+        dyn?.pricePerSeat,
+        dyn?.price_per_seat,
+        dyn?.seatPrice,
+        dyn?.seat_price,
+        dyn?.price,
+        dyn?.hargaPerKursi,
+        dyn?.harga_per_kursi,
+        dyn?.hargaTiket,
+        dyn?.harga_tiket,
+        dyn?.harga,
+        dyn?.fare,
+        dyn?.tarif,
+      ];
+      for (final val in candidates) {
+        final parsed = _parsePriceValue(val);
+        if (parsed > 0) return parsed;
+      }
+    } catch (_) {}
+
+    try {
+      final jsonMap = dyn?.toJson();
+      if (jsonMap is Map) {
+        final p = _extractPriceFromMap(jsonMap);
+        if (p > 0) return p;
+      }
+    } catch (_) {}
+
+    try {
+      final mapVal = dyn?.toMap();
+      if (mapVal is Map) {
+        final p = _extractPriceFromMap(mapVal);
+        if (p > 0) return p;
+      }
+    } catch (_) {}
+
+    return 0;
+  }
+
+  double _resolveTicketPrice(ScheduleModel s) {
+    final fromModel = _resolveTicketPriceFromModel(s);
+    if (fromModel > 0) return fromModel;
+    if (_fetchedTicketPrice != null && _fetchedTicketPrice! > 0) {
+      return _fetchedTicketPrice!;
+    }
+    return 0;
+  }
+
   String _formatRupiah(double amount) {
     final s = amount.round().toString();
     final buf = StringBuffer();
@@ -485,7 +690,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Masukkan Link Google Maps terlebih dahulu',
+                  'Lengkapi data perjalanan terlebih dahulu',
                   style: GoogleFonts.poppins(
                     color: Colors.white,
                     fontSize: 13,
@@ -538,6 +743,11 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
         ? s.departureDate
         : ((widget.date ?? '').isNotEmpty ? widget.date! : '-');
     final kursi = _formatKursiTersedia(s);
+    final hargaPerOrang = _resolveTicketPrice(s);
+    final bool hasDepartureLink =
+        _parseMapsUri(_keberangkatanController.text) != null;
+    final bool hasArrivalLink =
+        _parseMapsUri(_kedatanganController.text) != null;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFAFAFA),
@@ -546,7 +756,11 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
         elevation: 0,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(LucideIcons.chevronLeft, color: Colors.black, size: 26),
+          icon: const Icon(
+            LucideIcons.chevronLeft,
+            color: Colors.black,
+            size: 26,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -706,6 +920,8 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
               ),
             ),
             const SizedBox(height: 16),
+
+            // TITIK KEBERANGKATAN (LINK GOOGLE MAPS)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
@@ -721,14 +937,18 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.mapPin, color: Color(0xFFE53E3E), size: 22),
+                  const Icon(
+                    LucideIcons.link,
+                    color: Color(0xFF0A64BC),
+                    size: 22,
+                  ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Titik Keberangkatan',
+                          'Titik Keberangkatan (Link Google Maps)',
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             color: const Color(0xFF718096),
@@ -738,7 +958,13 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                           controller: _keberangkatanController,
                           style: GoogleFonts.poppins(
                             fontSize: 13.5,
-                            color: const Color(0xFF2D3748),
+                            color: hasDepartureLink
+                                ? const Color(0xFF0A64BC)
+                                : const Color(0xFF2D3748),
+                            decoration: hasDepartureLink
+                                ? TextDecoration.underline
+                                : TextDecoration.none,
+                            decorationColor: const Color(0xFF0A64BC),
                           ),
                           decoration: InputDecoration(
                             isDense: true,
@@ -754,10 +980,25 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                       ],
                     ),
                   ),
+                  if (hasDepartureLink)
+                    IconButton(
+                      onPressed: () =>
+                          _openMapsLink(_keberangkatanController.text),
+                      icon: const Icon(
+                        LucideIcons.externalLink,
+                        color: Color(0xFF0A64BC),
+                        size: 18,
+                      ),
+                      tooltip: 'Buka Link Google Maps',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
                 ],
               ),
             ),
             const SizedBox(height: 12),
+
+            // TITIK KEDATANGAN (LINK GOOGLE MAPS)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
@@ -773,14 +1014,18 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.flag, color: Color(0xFFE53E3E), size: 22),
+                  const Icon(
+                    LucideIcons.flag,
+                    color: Color(0xFFE53E3E),
+                    size: 22,
+                  ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Titik Kedatangan',
+                          'Titik Kedatangan (Link Google Maps)',
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             color: const Color(0xFF718096),
@@ -790,7 +1035,13 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                           controller: _kedatanganController,
                           style: GoogleFonts.poppins(
                             fontSize: 13.5,
-                            color: const Color(0xFF2D3748),
+                            color: hasArrivalLink
+                                ? const Color(0xFF0A64BC)
+                                : const Color(0xFF2D3748),
+                            decoration: hasArrivalLink
+                                ? TextDecoration.underline
+                                : TextDecoration.none,
+                            decorationColor: const Color(0xFF0A64BC),
                           ),
                           decoration: InputDecoration(
                             isDense: true,
@@ -806,10 +1057,23 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                       ],
                     ),
                   ),
+                  if (hasArrivalLink)
+                    IconButton(
+                      onPressed: () => _openMapsLink(_kedatanganController.text),
+                      icon: const Icon(
+                        LucideIcons.externalLink,
+                        color: Color(0xFF0A64BC),
+                        size: 18,
+                      ),
+                      tooltip: 'Buka Link Google Maps',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
                 ],
               ),
             ),
             const SizedBox(height: 12),
+
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
@@ -825,7 +1089,11 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.armchair, color: Color(0xFF718096), size: 22),
+                  const Icon(
+                    LucideIcons.armchair,
+                    color: Color(0xFF718096),
+                    size: 22,
+                  ),
                   const SizedBox(width: 14),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -852,6 +1120,7 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
               ),
             ),
             const SizedBox(height: 12),
+
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
@@ -867,7 +1136,11 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.timer, color: Color(0xFFED64A6), size: 22),
+                  const Icon(
+                    LucideIcons.timer,
+                    color: Color(0xFFED64A6),
+                    size: 22,
+                  ),
                   const SizedBox(width: 14),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -894,10 +1167,12 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
               ),
             ),
             const SizedBox(height: 16),
+
             Align(
               alignment: Alignment.centerRight,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
@@ -921,42 +1196,44 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      _formatRupiah(s.price),
+                      _formatRupiah(hargaPerOrang),
                       style: GoogleFonts.poppins(
                         fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                        color: const Color(0xFF2D3748),
+                        fontSize: 15,
+                        color: const Color(0xFF1A202C),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 40),
+
             SizedBox(
               height: 48,
               child: ElevatedButton(
+                onPressed: _handlePilihKursi,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _isFormValid
-                      ? const Color(0xFF0A64BC)
+                      ? const Color(0xFFFF852D)
                       : const Color(0xFFCBD5E1),
-                  elevation: 0,
+                  foregroundColor:
+                      _isFormValid ? Colors.white : const Color(0xFF64748B),
+                  elevation: _isFormValid ? 2 : 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                onPressed: _handlePilihKursi,
                 child: Text(
                   'Pilih Kursi',
                   style: GoogleFonts.poppins(
-                    color: _isFormValid ? Colors.white : const Color(0xFF4A5568),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
           ],
         ),
       ),

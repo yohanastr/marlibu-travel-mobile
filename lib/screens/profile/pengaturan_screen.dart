@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+/// Notifier bahasa global sederhana (false = Bahasa Indonesia, true = English).
+/// Screen lain bisa mendengarkan ValueListenableBuilder(valueListenable: appIsEnglishNotifier, ...)
+/// agar ikut berubah saat bahasa diganti di Pengaturan.
+final ValueNotifier<bool> appIsEnglishNotifier = ValueNotifier<bool>(false);
+
 class PengaturanScreen extends StatefulWidget {
   const PengaturanScreen({super.key});
 
@@ -12,49 +17,74 @@ class PengaturanScreen extends StatefulWidget {
 class _PengaturanScreenState extends State<PengaturanScreen> {
   bool _notifPerjalanan = true;
   bool _promoPenawaran = false;
-  String _selectedLanguage = 'Bahasa Indonesia';
+
+  bool _isEn(bool isEnglish) => isEnglish;
+
+  String _selectedLanguageLabel(bool isEnglish) =>
+      isEnglish ? 'English' : 'Bahasa Indonesia';
+
+  String _tr(bool isEnglish, String idText, String enText) =>
+      isEnglish ? enText : idText;
 
   void _showLanguageDialog() {
     showDialog(
       context: context,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Pilih Bahasa Aplikasi',
-                style: GoogleFonts.poppins(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
+      builder: (dialogContext) => ValueListenableBuilder<bool>(
+        valueListenable: appIsEnglishNotifier,
+        builder: (context, isEnglish, _) {
+          return Dialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _tr(isEnglish, 'Pilih Bahasa Aplikasi', 'Select App Language'),
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildLanguageOption(
+                    dialogContext: dialogContext,
+                    language: 'Bahasa Indonesia',
+                    targetIsEnglish: false,
+                    currentIsEnglish: isEnglish,
+                  ),
+                  const SizedBox(height: 8),
+                  _buildLanguageOption(
+                    dialogContext: dialogContext,
+                    language: 'English',
+                    targetIsEnglish: true,
+                    currentIsEnglish: isEnglish,
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              _buildLanguageOption('Bahasa Indonesia'),
-              const SizedBox(height: 8),
-              _buildLanguageOption('English'),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildLanguageOption(String language) {
-    final isSelected = _selectedLanguage == language;
+  Widget _buildLanguageOption({
+    required BuildContext dialogContext,
+    required String language,
+    required bool targetIsEnglish,
+    required bool currentIsEnglish,
+  }) {
+    final isSelected = currentIsEnglish == targetIsEnglish;
     return InkWell(
       onTap: () {
-        setState(() {
-          _selectedLanguage = language;
-        });
-        Navigator.pop(context);
+        appIsEnglishNotifier.value = targetIsEnglish;
+        Navigator.pop(dialogContext);
       },
       borderRadius: BorderRadius.circular(12),
       child: Container(
@@ -92,10 +122,10 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
     );
   }
 
-  void _showDeleteAccountDialog() {
+  void _showDeleteAccountDialog(bool isEnglish) {
     showDialog(
       context: context,
-      builder: (context) => Dialog(
+      builder: (dialogContext) => Dialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
@@ -120,7 +150,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Hapus Akun?',
+                _tr(isEnglish, 'Hapus Akun?', 'Delete Account?'),
                 style: GoogleFonts.poppins(
                   fontSize: 15.5,
                   fontWeight: FontWeight.bold,
@@ -129,7 +159,11 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Semua data profil dan riwayat perjalanan Anda akan dihapus secara permanen dari aplikasi ini.',
+                _tr(
+                  isEnglish,
+                  'Semua data profil dan riwayat perjalanan Anda akan dihapus secara permanen dari aplikasi ini.',
+                  'All of your profile data and travel history will be permanently deleted from this app.',
+                ),
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 11.5,
@@ -142,7 +176,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () => Navigator.pop(dialogContext),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.black87,
                         side: BorderSide(color: Colors.grey.shade400),
@@ -152,7 +186,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                         ),
                       ),
                       child: Text(
-                        'Batal',
+                        _tr(isEnglish, 'Batal', 'Cancel'),
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -163,7 +197,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () => Navigator.pop(dialogContext),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.red,
                         foregroundColor: Colors.white,
@@ -174,7 +208,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                         ),
                       ),
                       child: Text(
-                        'Hapus',
+                        _tr(isEnglish, 'Hapus', 'Delete'),
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -193,126 +227,157 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      // 1. Header Tetap (Senada dengan Pusat Bantuan & Kebijakan Privasi)
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        titleSpacing: 0,
-        toolbarHeight: 72,
-        title: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: const Padding(
-                  padding: EdgeInsets.only(top: 1.0, right: 10.0),
-                  child: Icon(
-                    LucideIcons.chevronLeft,
-                    color: Colors.black,
-                    size: 26,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Pengaturan',
-                      style: GoogleFonts.poppins(
+    return ValueListenableBuilder<bool>(
+      valueListenable: appIsEnglishNotifier,
+      builder: (context, isEnglish, _) {
+        final selectedLangLabel = _selectedLanguageLabel(isEnglish);
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          // 1. Header Tetap (Senada dengan Pusat Bantuan & Kebijakan Privasi)
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+            titleSpacing: 0,
+            toolbarHeight: 72,
+            title: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20.0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: const Padding(
+                      padding: EdgeInsets.only(top: 1.0, right: 10.0),
+                      child: Icon(
+                        LucideIcons.chevronLeft,
                         color: Colors.black,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
+                        size: 26,
                       ),
                     ),
-                    Text(
-                      'Kelola Akunmu',
-                      style: GoogleFonts.poppins(
-                        color: Colors.grey.shade600,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 12,
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _tr(isEnglish, 'Pengaturan', 'Settings'),
+                          style: GoogleFonts.poppins(
+                            color: Colors.black,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                        ),
+                        Text(
+                          _tr(isEnglish, 'Kelola Akunmu', 'Manage Your Account'),
+                          style: GoogleFonts.poppins(
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // 2. Konten Scrollable dengan Card Putih Ber-shading
+          body: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            children: [
+              // Card Menu Pengaturan
+              _card(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 1. Notifikasi Perjalanan
+                    _buildToggleItem(
+                      title: _tr(
+                        isEnglish,
+                        'Notifikasi Perjalanan',
+                        'Trip Notifications',
                       ),
+                      subtitle: _tr(
+                        isEnglish,
+                        'Info Keberangkatan & Kedatangan',
+                        'Departure & Arrival Info',
+                      ),
+                      value: _notifPerjalanan,
+                      onChanged: (val) {
+                        setState(() {
+                          _notifPerjalanan = val;
+                        });
+                      },
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Divider(height: 1),
+                    ),
+
+                    // 2. Promo & Penawaran
+                    _buildToggleItem(
+                      title: _tr(
+                        isEnglish,
+                        'Promo & Penawaran',
+                        'Promos & Offers',
+                      ),
+                      subtitle: _tr(
+                        isEnglish,
+                        'Diskon & Penawaran untukmu',
+                        'Discounts & Offers for You',
+                      ),
+                      value: _promoPenawaran,
+                      onChanged: (val) {
+                        setState(() {
+                          _promoPenawaran = val;
+                        });
+                      },
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Divider(height: 1),
+                    ),
+
+                    // 3. Bahasa Aplikasi
+                    _buildNavigationItem(
+                      title: _tr(isEnglish, 'Bahasa Aplikasi', 'App Language'),
+                      subtitle: _tr(
+                        isEnglish,
+                        'Pilih Bahasamu Sendiri ($selectedLangLabel)',
+                        'Choose Your Language ($selectedLangLabel)',
+                      ),
+                      onTap: _showLanguageDialog,
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Divider(height: 1),
+                    ),
+
+                    // 4. Hapus Akun
+                    _buildNavigationItem(
+                      title: _tr(isEnglish, 'Hapus Akun', 'Delete Account'),
+                      subtitle: _tr(
+                        isEnglish,
+                        'Hapus akun dari Aplikasi ini',
+                        'Delete account from this App',
+                      ),
+                      isDestructive: true,
+                      onTap: () => _showDeleteAccountDialog(isEnglish),
                     ),
                   ],
                 ),
               ),
+
+              const SizedBox(height: 24),
             ],
           ),
-        ),
-      ),
-
-      // 2. Konten Scrollable dengan Card Putih Ber-shading
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        children: [
-          // Card Menu Pengaturan
-          _card(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 1. Notifikasi Perjalanan
-                _buildToggleItem(
-                  title: 'Notifikasi Perjalanan',
-                  subtitle: 'Info Keberangkatan & Kedatangan',
-                  value: _notifPerjalanan,
-                  onChanged: (val) {
-                    setState(() {
-                      _notifPerjalanan = val;
-                    });
-                  },
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(height: 1),
-                ),
-
-                // 2. Promo & Penawaran
-                _buildToggleItem(
-                  title: 'Promo & Penawaran',
-                  subtitle: 'Diskon & Penawaran untukmu',
-                  value: _promoPenawaran,
-                  onChanged: (val) {
-                    setState(() {
-                      _promoPenawaran = val;
-                    });
-                  },
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(height: 1),
-                ),
-
-                // 3. Bahasa Aplikasi
-                _buildNavigationItem(
-                  title: 'Bahasa Aplikasi',
-                  subtitle: 'Pilih Bahasamu Sendiri ($_selectedLanguage)',
-                  onTap: _showLanguageDialog,
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(height: 1),
-                ),
-
-                // 4. Hapus Akun
-                _buildNavigationItem(
-                  title: 'Hapus Akun',
-                  subtitle: 'Hapus akun dari Aplikasi ini',
-                  isDestructive: true,
-                  onTap: _showDeleteAccountDialog,
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 24),
-        ],
-      ),
+        );
+      },
     );
   }
 

@@ -125,6 +125,125 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  int _resolveUnreadCount(NotificationProvider notif) {
+    final dynamic dyn = notif;
+    try {
+      final val = dyn.unreadCount;
+      if (val is int) return val;
+    } catch (_) {}
+    try {
+      final val = dyn.totalUnread;
+      if (val is int) return val;
+    } catch (_) {}
+    try {
+      final val = dyn.unreadNotificationsCount;
+      if (val is int) return val;
+    } catch (_) {}
+    try {
+      final list = dyn.notifications;
+      if (list is List) {
+        final unreadItems = list.where((item) {
+          try {
+            final dItem = item as dynamic;
+            if (dItem.isRead is bool) return !(dItem.isRead as bool);
+            if (dItem.readAt != null) return false;
+            return true;
+          } catch (_) {
+            return false;
+          }
+        }).length;
+        if (unreadItems > 0) return unreadItems;
+      }
+    } catch (_) {}
+    return notif.hasUnread ? 1 : 0;
+  }
+
+  // 1. HEADER ATAS (TETAP / STICKY SAAT SCROLL)
+  Widget _buildStickyHeader() {
+    return Container(
+      width: double.infinity,
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // LOGO DENGAN SHADING
+          Container(
+            decoration: BoxDecoration(
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.12),
+                  blurRadius: 15,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Image.asset(
+              'assets/images/marlibu_logo.png',
+              height: 60,
+              fit: BoxFit.contain,
+            ),
+          ),
+          Row(
+            children: [
+              // LONCENG NOTIFIKASI + BADGE ANGKA BELUM DIBACA
+              Consumer<NotificationProvider>(
+                builder: (context, notif, _) {
+                  final int unreadCount = _resolveUnreadCount(notif);
+                  final bool showBadge = unreadCount > 0 || notif.hasUnread;
+                  final String badgeText = unreadCount > 99
+                      ? '99+'
+                      : (unreadCount > 0 ? '$unreadCount' : '1');
+
+                  return Badge(
+                    isLabelVisible: showBadge,
+                    backgroundColor: Colors.red,
+                    textColor: Colors.white,
+                    textStyle: GoogleFonts.poppins(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.0,
+                    ),
+                    offset: const Offset(-4, 6),
+                    label: Text(badgeText),
+                    child: IconButton(
+                      onPressed: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const NotifikasiScreen(),
+                          ),
+                        );
+                        // Sinkronkan badge setelah kembali dari layar notifikasi
+                        if (!context.mounted) return;
+                        context.read<NotificationProvider>().refresh();
+                        // DIPERBAIKI: muat ulang promo setelah kembali
+                        _loadPromos();
+                      },
+                      icon: const Icon(
+                        Icons.notifications_none_rounded,
+                        color: Colors.black87,
+                        size: 26,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              IconButton(
+                onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+                icon: const Icon(
+                  Icons.menu_rounded,
+                  color: Colors.black87,
+                  size: 30,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Tampilkan maksimal 3 promo di Home
@@ -136,354 +255,294 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: Colors.white,
       endDrawer: _buildSubmenuDrawer(),
       body: SafeArea(
-        // DIPERBAIKI: tarik ke bawah untuk memuat ulang promo
-        child: RefreshIndicator(
-          onRefresh: _loadPromos,
-          child: SingleChildScrollView(
-          // DIPERBAIKI: supaya bisa ditarik walau konten pendek
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. HEADER ATAS
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // LOGO DENGAN SHADING
-                  Container(
-                    decoration: BoxDecoration(
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.12),
-                          blurRadius: 15,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: Image.asset(
-                      'assets/images/marlibu_logo.png',
-                      height: 60,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                  Row(
+        child: Column(
+          children: [
+            _buildStickyHeader(),
+            Expanded(
+              // DIPERBAIKI: tarik ke bawah untuk memuat ulang promo
+              child: RefreshIndicator(
+                onRefresh: _loadPromos,
+                child: SingleChildScrollView(
+                  // DIPERBAIKI: supaya bisa ditarik walau konten pendek
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // LONCENG NOTIFIKASI + BULATAN MERAH BELUM DIBACA
-                      Consumer<NotificationProvider>(
-                        builder: (context, notif, _) {
-                          return Badge(
-                            isLabelVisible: notif.hasUnread,
-                            smallSize: 10,
-                            backgroundColor: Colors.red,
-                            offset: const Offset(-8, 8),
-                            child: IconButton(
-                              onPressed: () async {
-                                await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const NotifikasiScreen(),
+                      // 2. CARD TUJUAN KEBERANGKATAN
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          // DIUBAH: bayangan dipertegas seperti contoh
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.18),
+                              blurRadius: 18,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Tujuan Keberangkatan',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF0077CC),
                                   ),
-                                );
-                                // Sinkronkan badge setelah kembali dari layar notifikasi
-                                if (!context.mounted) return;
-                                context
-                                    .read<NotificationProvider>()
-                                    .refresh();
-                                // DIPERBAIKI: muat ulang promo setelah kembali
-                                _loadPromos();
-                              },
-                              icon: const Icon(
-                                Icons.notifications_none_rounded,
+                                ),
+                                if (_kotaAsal != null ||
+                                    _kotaTujuan != null ||
+                                    _tanggalBerangkat != null)
+                                  GestureDetector(
+                                    onTap: () {
+                                      setState(() {
+                                        _kotaAsal = null;
+                                        _kotaTujuan = null;
+                                        _tanggalBerangkat = null;
+                                      });
+                                    },
+                                    child: Text(
+                                      'Reset',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFFFF852D),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            // LABEL KEBERANGKATAN
+                            Text(
+                              'Keberangkatan',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
                                 color: Colors.black87,
-                                size: 26,
                               ),
                             ),
-                          );
-                        },
-                      ),
-                      IconButton(
-                        onPressed: () =>
-                            _scaffoldKey.currentState?.openEndDrawer(),
-                        icon: const Icon(
-                          Icons.menu_rounded,
-                          color: Colors.black87,
-                          size: 30,
+                            const SizedBox(height: 4),
+
+                            _buildDropdownKota(
+                              hint: 'Pilih kota keberangkatan',
+                              value: _kotaAsal,
+                              onChanged: (val) =>
+                                  setState(() => _kotaAsal = val),
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            // LABEL KEDATANGAN
+                            Text(
+                              'Kedatangan',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+
+                            _buildDropdownKota(
+                              hint: 'Pilih Kota Tujuan',
+                              value: _kotaTujuan,
+                              onChanged: (val) =>
+                                  setState(() => _kotaTujuan = val),
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            // LABEL TANGGAL KEBERANGKATAN
+                            Text(
+                              'Tanggal Keberangkatan',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+
+                            InkWell(
+                              onTap: _pilihTanggal,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                height: 40,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
+                                // DIUBAH: garis pinggir dihapus, diganti bayangan
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEBF3FC),
+                                  borderRadius: BorderRadius.circular(10),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.15),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.calendar_month_outlined,
+                                      size: 16,
+                                      color: Colors.grey.shade700,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      _tanggalBerangkat == null
+                                          ? 'Pilih tanggal'
+                                          : _formatTanggal(_tanggalBerangkat!),
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11.5,
+                                        color: _tanggalBerangkat == null
+                                            ? Colors.grey.shade600
+                                            : Colors.black87,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 16),
+
+                            // TOMBOL CARI KEBERANGKATAN
+                            Center(
+                              child: SizedBox(
+                                width: 200,
+                                height: 38,
+                                child: ElevatedButton(
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => CariTravelScreen(
+                                          origin: _kotaAsal,
+                                          destination: _kotaTujuan,
+                                          date: _formatTanggalApi(
+                                              _tanggalBerangkat),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFFF852D),
+                                    foregroundColor: Colors.white,
+                                    elevation: 2,
+                                    shadowColor: const Color(0xFFFF852D)
+                                        .withOpacity(0.35),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Cari Keberangkatan',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ],
-              ),
 
-              const SizedBox(height: 16),
+                      const SizedBox(height: 18),
 
-              // 2. CARD TUJUAN KEBERANGKATAN
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  // DIUBAH: bayangan dipertegas seperti contoh
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.18),
-                      blurRadius: 18,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
+                      // 3. SECTION LAYANAN
+                      Text(
+                        'Layanan',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildLayananCard(
+                              icon: Icons.directions_car_filled_rounded,
+                              title: 'Private Trip',
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const PrivateTripScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: _buildLayananCard(
+                              icon: Icons.smart_toy_rounded,
+                              title: 'AI Assistant',
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const AiAssistantScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      // 4. SECTION PROMO (di bawah Layanan, kode bisa disalin)
+                      // Data promo diambil dari admin lewat backend.
+                      // Jika tidak ada promo aktif, bagian ini disembunyikan.
+                      if (promoTampil.isNotEmpty) ...[
                         Text(
-                          'Tujuan Keberangkatan',
+                          'Promo',
                           style: GoogleFonts.poppins(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF0077CC),
+                            color: Colors.black87,
                           ),
                         ),
-                        if (_kotaAsal != null ||
-                            _kotaTujuan != null ||
-                            _tanggalBerangkat != null)
-                          GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _kotaAsal = null;
-                                _kotaTujuan = null;
-                                _tanggalBerangkat = null;
-                              });
-                            },
-                            child: Text(
-                              'Reset',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFFFF852D),
-                              ),
-                            ),
+                        const SizedBox(height: 10),
+                        for (int i = 0; i < promoTampil.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 12),
+                          _buildPromoCard(
+                            title: promoTampil[i].name,
+                            description: promoTampil[i].discountLabel,
+                            code: promoTampil[i].code,
                           ),
+                        ],
+                        const SizedBox(height: 12),
                       ],
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // LABEL KEBERANGKATAN
-                    Text(
-                      'Keberangkatan',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-
-                    _buildDropdownKota(
-                      hint: 'Pilih kota keberangkatan',
-                      value: _kotaAsal,
-                      onChanged: (val) => setState(() => _kotaAsal = val),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // LABEL KEDATANGAN
-                    Text(
-                      'Kedatangan',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-
-                    _buildDropdownKota(
-                      hint: 'Pilih Kota Tujuan',
-                      value: _kotaTujuan,
-                      onChanged: (val) => setState(() => _kotaTujuan = val),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // LABEL TANGGAL KEBERANGKATAN
-                    Text(
-                      'Tanggal Keberangkatan',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-
-                    InkWell(
-                      onTap: _pilihTanggal,
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        // DIUBAH: garis pinggir dihapus, diganti bayangan
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEBF3FC),
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.15),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.calendar_month_outlined,
-                              size: 16,
-                              color: Colors.grey.shade700,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              _tanggalBerangkat == null
-                                  ? 'Pilih tanggal'
-                                  : _formatTanggal(_tanggalBerangkat!),
-                              style: GoogleFonts.poppins(
-                                fontSize: 11.5,
-                                color: _tanggalBerangkat == null
-                                    ? Colors.grey.shade600
-                                    : Colors.black87,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // TOMBOL CARI KEBERANGKATAN
-                    Center(
-                      child: SizedBox(
-                        width: 200,
-                        height: 38,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => CariTravelScreen(
-                                  origin: _kotaAsal,
-                                  destination: _kotaTujuan,
-                                  date: _formatTanggalApi(_tanggalBerangkat),
-                                ),
-                              ),
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFF852D),
-                            foregroundColor: Colors.white,
-                            elevation: 2,
-                            shadowColor:
-                                const Color(0xFFFF852D).withOpacity(0.35),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(
-                            'Cari Keberangkatan',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              // 3. SECTION LAYANAN
-              Text(
-                'Layanan',
-                style: GoogleFonts.poppins(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildLayananCard(
-                      icon: Icons.directions_car_filled_rounded,
-                      title: 'Private Trip',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const PrivateTripScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: _buildLayananCard(
-                      icon: Icons.smart_toy_rounded,
-                      title: 'AI Assistant',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const AiAssistantScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 18),
-
-              // 4. SECTION PROMO (di bawah Layanan, kode bisa disalin)
-              // Data promo diambil dari admin lewat backend.
-              // Jika tidak ada promo aktif, bagian ini disembunyikan.
-              if (promoTampil.isNotEmpty) ...[
-                Text(
-                  'Promo',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    ],
                   ),
                 ),
-                const SizedBox(height: 10),
-                for (int i = 0; i < promoTampil.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 12),
-                  _buildPromoCard(
-                    title: promoTampil[i].name,
-                    description: promoTampil[i].discountLabel,
-                    code: promoTampil[i].code,
-                  ),
-                ],
-                const SizedBox(height: 12),
-              ],
-            ],
-          ),
-        ),
+              ),
+            ),
+          ],
         ),
       ),
     );

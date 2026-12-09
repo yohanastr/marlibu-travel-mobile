@@ -11,6 +11,7 @@ typedef HeaderMap = Map<String, String>;
 
 class PilihKursiScreen extends StatefulWidget {
   final ScheduleModel? schedule;
+  final String? alamatPenjemputan;
   final String? titikKeberangkatan;
   final String? titikKedatangan;
   final String? authToken;
@@ -18,6 +19,7 @@ class PilihKursiScreen extends StatefulWidget {
   const PilihKursiScreen({
     super.key,
     this.schedule,
+    this.alamatPenjemputan,
     this.titikKeberangkatan,
     this.titikKedatangan,
     this.authToken,
