@@ -140,6 +140,24 @@ class _CariTravelScreenState extends State<CariTravelScreen> {
     }).toList();
   }
 
+  String _formatDurationText(String rawDuration) {
+    final trimmed = rawDuration.trim();
+    if (trimmed.isEmpty) return '-';
+
+    final onlyDigits = RegExp(r'^\d+$').firstMatch(trimmed);
+    if (onlyDigits != null) {
+      final mins = int.tryParse(trimmed) ?? 0;
+      if (mins <= 0) return '-';
+      final hours = mins ~/ 60;
+      final rem = mins % 60;
+      if (hours > 0 && rem > 0) return '$hours jam $rem mnt';
+      if (hours > 0) return '$hours jam';
+      return '$rem mnt';
+    }
+
+    return trimmed;
+  }
+
   String _formatRupiah(double price) {
     final intVal = price.round();
     final str = intVal.toString();
@@ -392,7 +410,7 @@ class _CariTravelScreenState extends State<CariTravelScreen> {
                   Padding(
                     padding: const EdgeInsets.only(left: 21),
                     child: Text(
-                      item.durationText,
+                      _formatDurationText(item.durationText),
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         color: const Color(0xFF64748B),

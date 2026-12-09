@@ -91,7 +91,57 @@ class ScheduleModel {
     return '';
   }
 
-  factory ScheduleModel.fromJson(Map<String, dynamic> json) {
+  static int? _parseMinutes(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is int) return raw > 0 ? raw : null;
+    if (raw is num) return raw > 0 ? raw.round() : null;
+
+    final str = raw.toString().trim().toLowerCase();
+    if (str.isEmpty) return null;
+
+    if (RegExp(r'^\d+$').hasMatch(str)) {
+      final v = int.tryParse(str);
+      return (v != null && v > 0) ? v : null;
+    }
+
+    int total = 0;
+    final jamMatch = RegExp(r'(\d+)\s*jam').firstMatch(str);
+    final mntMatch = RegExp(r'(\d+)\s*(?:mnt|menit)').firstMatch(str);
+    if (jamMatch != null) total += (int.tryParse(jamMatch.group(1)!) ?? 0) * 60;
+    if (mntMatch != null) total += int.tryParse(mntMatch.group(1)!) ?? 0;
+    if (total > 0) return total;
+
+    final digitsOnly = int.tryParse(str.replaceAll(RegExp(r'[^0-9]'), ''));
+    return (digitsOnly != null && digitsOnly > 0) ? digitsOnly : null;
+  }
+
+  static String _formatDurationMinutes(int minutes) {
+    final hours = minutes ~/ 60;
+    final rem = minutes % 60;
+    if (hours > 0 && rem > 0) return '$hours jam $rem mnt';
+    if (hours > 0) return '$hours jam';
+    return '$rem mnt';
+  }
+
+  static String _computeArrivalFromDeparture(String departureTime, int minutes) {
+    final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(departureTime.trim());
+    if (match == null || minutes <= 0) return '';
+    final depH = int.tryParse(match.group(1)!) ?? 0;
+    final depM = int.tryParse(match.group(2)!) ?? 0;
+    final totalMins = ((depH * 60 + depM + minutes) % 1440 + 1440) % 1440;
+    final arrH = (totalMins ~/ 60).toString().padLeft(2, '0');
+    final arrM = (totalMins % 60).toString().padLeft(2, '0');
+    return '$arrH:$arrM';
+  }
+
+  factory ScheduleModel.fromJson(
+    Map<String, dynamic> json, {
+    Map<int, int>? routeDurationsById,
+  }) {
+    final routeMap = json['route'] is Map
+        ? Map<String, dynamic>.from(json['route'] as Map)
+        : const <String, dynamic>{};
+
     final rawDeparture =
         (json['departure_datetime'] ??
                 json['departureDate'] ??
@@ -124,6 +174,48 @@ class ScheduleModel {
             .toString()
             .trim();
 
+    final finalDate = resolvedDate.isNotEmpty
+        ? resolvedDate
+        : _formatDatePart(rawDeparture);
+    final finalDepartureTime = resolvedTime.isNotEmpty
+        ? resolvedTime
+        : _formatTimePart(rawDeparture);
+
+    final routeId = int.tryParse(
+          (json['route_id'] ?? routeMap['id'] ?? '0').toString(),
+        ) ??
+        0;
+
+    final routeDurationFromMap =
+        (routeId > 0 && routeDurationsById != null)
+            ? routeDurationsById[routeId]
+            : null;
+
+    final rawDurationValue = json['estimated_duration'] ??
+        json['duration_minutes'] ??
+        json['estimasi_menit'] ??
+        json['duration'] ??
+        json['durasi'] ??
+        routeMap['estimated_duration'] ??
+        routeMap['duration_minutes'] ??
+        routeDurationFromMap;
+
+    final parsedMinutes = _parseMinutes(rawDurationValue);
+    final resolvedDurationText = parsedMinutes != null
+        ? _formatDurationMinutes(parsedMinutes)
+        : (rawDurationValue != null &&
+                rawDurationValue.toString().trim().isNotEmpty
+            ? rawDurationValue.toString().trim()
+            : '2 jam');
+
+    final explicitArrival =
+        rawArrival.isNotEmpty ? _formatTimePart(rawArrival) : '';
+    final finalArrivalTime = explicitArrival.isNotEmpty
+        ? explicitArrival
+        : (parsedMinutes != null
+            ? _computeArrivalFromDeparture(finalDepartureTime, parsedMinutes)
+            : '');
+
     final seats =
         int.tryParse(
           (json['total_seats'] ??
@@ -146,25 +238,26 @@ class ScheduleModel {
 
     return ScheduleModel(
       id: int.tryParse((json['id'] ?? '0').toString()) ?? 0,
-      routeId: int.tryParse((json['route_id'] ?? '0').toString()) ?? 0,
+      routeId: routeId,
       transportId: int.tryParse((json['transport_id'] ?? '0').toString()) ?? 0,
       origin:
-          (json['origin_city'] ?? json['origin'] ?? json['asal'] ?? '')
+          (json['origin_city'] ??
+                  json['origin'] ??
+                  json['asal'] ??
+                  routeMap['origin_city'] ??
+                  '')
               .toString(),
       destination:
           (json['destination_city'] ??
                   json['destination'] ??
                   json['tujuan'] ??
+                  routeMap['destination_city'] ??
                   '')
               .toString(),
-      departureDate: resolvedDate.isNotEmpty
-          ? resolvedDate
-          : _formatDatePart(rawDeparture),
-      departureTime: resolvedTime.isNotEmpty
-          ? resolvedTime
-          : _formatTimePart(rawDeparture),
-      arrivalTime: rawArrival.isNotEmpty ? _formatTimePart(rawArrival) : '',
-      durationText: (json['duration'] ?? json['durasi'] ?? '8 jam').toString(),
+      departureDate: finalDate,
+      departureTime: finalDepartureTime,
+      arrivalTime: finalArrivalTime,
+      durationText: resolvedDurationText,
       price:
           double.tryParse((json['price'] ?? json['harga'] ?? '0').toString()) ??
           0.0,

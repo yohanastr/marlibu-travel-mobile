@@ -383,6 +383,73 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
     });
   }
 
+  int _parseMinutesFromBackendValue(dynamic raw) {
+    if (raw == null) return 0;
+    if (raw is int) return raw > 0 ? raw : 0;
+    if (raw is num) return raw > 0 ? raw.round() : 0;
+
+    final text = raw.toString().trim().toLowerCase();
+    if (text.isEmpty || text == '-') return 0;
+
+    if (RegExp(r'^\d+$').hasMatch(text)) {
+      return int.tryParse(text) ?? 0;
+    }
+
+    int total = 0;
+    final jamMatch = RegExp(r'(\d+)\s*jam').firstMatch(text);
+    final mntMatch = RegExp(r'(\d+)\s*(?:mnt|menit)').firstMatch(text);
+    if (jamMatch != null) total += (int.tryParse(jamMatch.group(1)!) ?? 0) * 60;
+    if (mntMatch != null) total += int.tryParse(mntMatch.group(1)!) ?? 0;
+    if (total > 0) return total;
+
+    return int.tryParse(text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+  }
+
+  int _resolveBackendDurationMinutes(ScheduleModel s) {
+    final dyn = s as dynamic;
+    try {
+      final raw = dyn?.estimatedDuration ??
+          dyn?.estimated_duration ??
+          dyn?.durationMinutes ??
+          dyn?.duration_minutes ??
+          dyn?.estimasiMenit ??
+          dyn?.estimasi_menit;
+      final parsed = _parseMinutesFromBackendValue(raw);
+      if (parsed > 0) return parsed;
+    } catch (_) {}
+
+    return _parseMinutesFromBackendValue(s.durationText);
+  }
+
+  String _formatDurationText(ScheduleModel s) {
+    final mins = _resolveBackendDurationMinutes(s);
+    if (mins > 0) {
+      final hours = mins ~/ 60;
+      final rem = mins % 60;
+      if (hours > 0 && rem > 0) return '$hours jam $rem mnt';
+      if (hours > 0) return '$hours jam';
+      return '$rem mnt';
+    }
+    return s.durationText.trim().isNotEmpty ? s.durationText.trim() : '-';
+  }
+
+  String _resolveArrivalTime(ScheduleModel s, String depTime) {
+    if (s.arrivalTime.trim().isNotEmpty) {
+      return s.arrivalTime.trim();
+    }
+    final mins = _resolveBackendDurationMinutes(s);
+    final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(depTime);
+    if (mins > 0 && match != null) {
+      final depH = int.tryParse(match.group(1)!) ?? 0;
+      final depM = int.tryParse(match.group(2)!) ?? 0;
+      final totalMins = ((depH * 60 + depM + mins) % 1440 + 1440) % 1440;
+      final arrH = (totalMins ~/ 60).toString().padLeft(2, '0');
+      final arrM = (totalMins % 60).toString().padLeft(2, '0');
+      return '$arrH:$arrM';
+    }
+    return '-';
+  }
+
   String _cityCode(String city) {
     final c = city.trim();
     if (c.isEmpty) return 'TRV';
@@ -465,7 +532,8 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
             ? widget.destination!
             : 'Tujuan');
     final depTime = s.departureTime.isNotEmpty ? s.departureTime : '-';
-    final arrTime = s.arrivalTime.isNotEmpty ? s.arrivalTime : '-';
+    final arrTime = _resolveArrivalTime(s, depTime);
+    final durationLabel = _formatDurationText(s);
     final date = s.departureDate.isNotEmpty
         ? s.departureDate
         : ((widget.date ?? '').isNotEmpty ? widget.date! : '-');
@@ -527,80 +595,82 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                         _cityCode(origin),
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: const Color(0xFF0077CC),
+                          fontSize: 14,
+                          color: const Color(0xFF0A64BC),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         origin,
                         style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 12,
-                          color: const Color(0xFF4A5568),
+                          fontSize: 11.5,
+                          color: const Color(0xFF718096),
                         ),
                       ),
                     ],
                   ),
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Column(
-                        children: [
-                          Text(
-                            s.durationText,
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                              color: const Color(0xFF4A5568),
+                    child: Column(
+                      children: [
+                        Text(
+                          durationLabel,
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11.5,
+                            color: const Color(0xFF4A5568),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF0A64BC),
+                                shape: BoxShape.circle,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF0077CC),
-                                  shape: BoxShape.circle,
-                                ),
+                            Expanded(
+                              child: Container(
+                                height: 2,
+                                color: const Color(0xFFCBD5E1),
                               ),
-                              const Expanded(
-                                child: Divider(color: Colors.white, thickness: 2.5),
-                              ),
-                              const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 6),
-                                child: Icon(
-                                  LucideIcons.car,
-                                  color: Color(0xFF3182CE),
-                                  size: 22,
-                                ),
-                              ),
-                              const Expanded(
-                                child: Divider(color: Colors.white, thickness: 2.5),
-                              ),
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFFF8A3D),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            date,
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 11,
-                              color: const Color(0xFF4A5568),
                             ),
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 6),
+                              child: Icon(
+                                LucideIcons.car,
+                                color: Color(0xFF0A64BC),
+                                size: 20,
+                              ),
+                            ),
+                            Expanded(
+                              child: Container(
+                                height: 2,
+                                color: const Color(0xFFCBD5E1),
+                              ),
+                            ),
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFF8A3D),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          date,
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11,
+                            color: const Color(0xFF4A5568),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                   Column(
@@ -618,17 +688,16 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                         _cityCode(dest),
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: const Color(0xFF0077CC),
+                          fontSize: 14,
+                          color: const Color(0xFF0A64BC),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         dest,
                         style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 12,
-                          color: const Color(0xFF4A5568),
+                          fontSize: 11.5,
+                          color: const Color(0xFF718096),
                         ),
                       ),
                     ],
@@ -636,80 +705,245 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 22),
-            _buildInputCard(
-              icon: const Icon(LucideIcons.mapPin, color: Color(0xFFE53E3E), size: 28),
-              label: 'Titik Keberangkatan',
-              controller: _keberangkatanController,
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(LucideIcons.mapPin, color: Color(0xFFE53E3E), size: 22),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Titik Keberangkatan',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: const Color(0xFF718096),
+                          ),
+                        ),
+                        TextField(
+                          controller: _keberangkatanController,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13.5,
+                            color: const Color(0xFF2D3748),
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            contentPadding: const EdgeInsets.only(top: 4),
+                            border: InputBorder.none,
+                            hintText: 'Masukkan Link Google Maps',
+                            hintStyle: GoogleFonts.poppins(
+                              fontSize: 13,
+                              color: const Color(0xFFA0AEC0),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 18),
-            _buildInputCard(
-              icon: const Icon(LucideIcons.flag, color: Color(0xFFE53E3E), size: 28),
-              label: 'Titik Kedatangan',
-              controller: _kedatanganController,
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(LucideIcons.flag, color: Color(0xFFE53E3E), size: 22),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Titik Kedatangan',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: const Color(0xFF718096),
+                          ),
+                        ),
+                        TextField(
+                          controller: _kedatanganController,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13.5,
+                            color: const Color(0xFF2D3748),
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            contentPadding: const EdgeInsets.only(top: 4),
+                            border: InputBorder.none,
+                            hintText: 'Masukkan Link Google Maps',
+                            hintStyle: GoogleFonts.poppins(
+                              fontSize: 13,
+                              color: const Color(0xFFA0AEC0),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 18),
-            _buildInfoCard(
-              icon: const Icon(LucideIcons.armchair, color: Color(0xFF718096), size: 28),
-              label: 'Kursi Tersedia',
-              value: kursi,
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(LucideIcons.armchair, color: Color(0xFF718096), size: 22),
+                  const SizedBox(width: 14),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Kursi Tersedia',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: const Color(0xFF718096),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        kursi,
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: const Color(0xFF2D3748),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 18),
-            _buildInfoCard(
-              icon: const Icon(LucideIcons.timer, color: Color(0xFFED64A6), size: 28),
-              label: 'Durasi Perjalanan',
-              value: s.durationText,
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(LucideIcons.timer, color: Color(0xFFED64A6), size: 22),
+                  const SizedBox(width: 14),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Durasi Perjalanan',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: const Color(0xFF718096),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        durationLabel,
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: const Color(0xFF2D3748),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 45),
+            const SizedBox(height: 16),
             Align(
               alignment: Alignment.centerRight,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      spreadRadius: 2,
-                      blurRadius: 15,
-                      offset: const Offset(0, 6),
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
                       'Harga Perorang',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF4A5568),
+                        color: const Color(0xFF718096),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _formatRupiah(s.price),
                       style: GoogleFonts.poppins(
-                        fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                        fontSize: 16,
+                        color: const Color(0xFF2D3748),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             SizedBox(
-              height: 52,
+              height: 48,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _isFormValid
-                      ? const Color(0xFFFF8A3D)
-                      : const Color(0xFFD1D5DB),
+                      ? const Color(0xFF0A64BC)
+                      : const Color(0xFFCBD5E1),
                   elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
                 onPressed: _handlePilihKursi,
                 child: Text(
@@ -725,118 +959,6 @@ class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
             const SizedBox(height: 20),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildInputCard({
-    required Widget icon,
-    required String label,
-    required TextEditingController controller,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            spreadRadius: 2,
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          icon,
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: const Color(0xFF4A5568),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                TextField(
-                  controller: controller,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    color: const Color(0xFF0077CC),
-                    fontWeight: FontWeight.w500,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'Masukkan Link Google Maps',
-                    hintStyle: GoogleFonts.poppins(
-                      fontSize: 13,
-                      color: Colors.grey.shade400,
-                    ),
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                    border: InputBorder.none,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoCard({
-    required Widget icon,
-    required String label,
-    required String value,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            spreadRadius: 2,
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          icon,
-          const SizedBox(width: 16),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF4A5568),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black,
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
