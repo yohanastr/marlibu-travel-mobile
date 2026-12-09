@@ -58,6 +58,12 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     '2.5 Jt - 4 Jt',
   ];
 
+  // Pesan yang dikirim saat kartu budget ditekan: hanya soal budget,
+  // tanpa menyebut tujuan wisata tertentu.
+  String _pesanBudget(String budget) {
+    return 'Saya punya budget $budget untuk liburan. Apa rekomendasinya?';
+  }
+
   // Riwayat yang dikirim ke AI agar jawabannya nyambung (maksimal 10 pesan).
   // Gelembung peringatan/error tidak ikut, begitu juga pesan pengguna
   // yang gagal dijawab.
@@ -102,11 +108,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     if (customText != null && customText.trim().isNotEmpty) {
       pesanUser = customText.trim();
     } else if (_selectedPertanyaan != null) {
-      pesanUser = _selectedBudget != null
-          ? '$_selectedPertanyaan\nBudget $_selectedBudget'
-          : _selectedPertanyaan!;
-    } else if (_selectedBudget != null) {
-      pesanUser = 'Rekomendasi wisata di Yogyakarta\nBudget $_selectedBudget';
+      pesanUser = _selectedPertanyaan!;
     }
 
     if (pesanUser.isEmpty) return;
@@ -370,7 +372,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     child: InkWell(
                       onTap: () {
                         setState(() => _selectedPertanyaan = pertanyaan);
-                        _kirimPertanyaan();
+                        _kirimPertanyaan(customText: pertanyaan);
                       },
                       borderRadius: BorderRadius.circular(10),
                       child: Container(
@@ -404,7 +406,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Card 2: Pilih budget
+          // Card 2: Rekomendasi budget (langsung membahas budget, bukan wisata tertentu)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
@@ -417,7 +419,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Pilih Budget',
+                  'Rekomendasi Budget',
                   style: GoogleFonts.poppins(
                     fontSize: 13.5,
                     fontWeight: FontWeight.bold,
@@ -436,7 +438,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                         child: InkWell(
                           onTap: () {
                             setState(() => _selectedBudget = budget);
-                            _kirimPertanyaan();
+                            _kirimPertanyaan(customText: _pesanBudget(budget));
                           },
                           borderRadius: BorderRadius.circular(10),
                           child: Container(
