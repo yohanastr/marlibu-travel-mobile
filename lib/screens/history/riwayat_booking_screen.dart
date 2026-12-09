@@ -272,19 +272,18 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                   height: 36,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   alignment: Alignment.center,
+                  // Tanpa border, gaya sama seperti card riwayat (shadow lembut)
                   decoration: BoxDecoration(
-                    color: isSelected ? _blue : _softBlue,
+                    color: isSelected ? _blue : Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isSelected ? _blue : _blue.withOpacity(0.20),
-                    ),
                     boxShadow: [
                       BoxShadow(
                         color: isSelected
                             ? _blue.withOpacity(0.25)
-                            : Colors.black.withOpacity(0.05),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
+                            : Colors.black.withOpacity(0.11),
+                        blurRadius: 10,
+                        spreadRadius: 0,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
@@ -488,8 +487,6 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
   }
 
   Widget _buildRiwayatCard(BuildContext context, RiwayatBookingItem item) {
-    final status = item['status']!;
-
     return Container(
       margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -507,7 +504,7 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
       ),
       child: Column(
         children: [
-          // Baris 1: layanan & status
+          // Baris 1: layanan (badge status dihapus)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -517,23 +514,6 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                   color: _blue,
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color:
-                      status == 'Dibatalkan' ? Colors.grey.shade600 : _blue,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  status,
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
                 ),
               ),
             ],

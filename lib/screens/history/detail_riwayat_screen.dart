@@ -13,8 +13,6 @@ class DetailRiwayatScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String status = booking['status'] ?? 'Mendatang';
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -74,7 +72,7 @@ class DetailRiwayatScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Header Kartu (Marlibu Travel + Status)
+                      // Header Kartu (Marlibu Travel) - badge status dihapus
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -97,26 +95,6 @@ class DetailRiwayatScreen extends StatelessWidget {
                                 ),
                               ),
                             ],
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: status == 'Dibatalkan'
-                                  ? Colors.grey.shade600
-                                  : _blue,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              status,
-                              style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
                           ),
                         ],
                       ),
