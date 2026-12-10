@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -17,19 +18,13 @@ class RiwayatBookingScreen extends StatefulWidget {
   const RiwayatBookingScreen({super.key, this.onBackToHome});
 
   @override
-  State<RiwayatBookingScreen> createState() => _RiwayatBookingScreenState();
+  State<RiwayatBookingScreen> createState() =>
+      _RiwayatBookingScreenState();
 }
 
 class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
   final BookingHistoryService _service = BookingHistoryService();
-  final List<String> _filterTabs = [
-    'Semua',
-    'Aktif /\nMendatang',
-    'Selesai',
-    'Dibatalkan',
-  ];
 
-  String _selectedFilter = 'Semua';
   List<RiwayatBookingItem> _daftarRiwayat = [];
   bool _isLoading = true;
   String? _errorMessage;
@@ -42,6 +37,7 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
 
   Future<void> _loadRiwayat() async {
     if (!mounted) return;
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -50,13 +46,16 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
     try {
       final hasil = await _service.getMyBookings();
       final items = hasil.map(_mapToItem).toList();
+
       if (!mounted) return;
+
       setState(() {
         _daftarRiwayat = items;
         _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
+
       setState(() {
         _errorMessage = e.toString().replaceFirst('Exception: ', '');
         _isLoading = false;
@@ -72,7 +71,8 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
     }
 
     final departure = get('departure_datetime');
-    final isPrivate = get('booking_type').toLowerCase().contains('private');
+    final isPrivate =
+        get('booking_type').toLowerCase().contains('private');
 
     return {
       'layanan': isPrivate ? 'Private Trip' : 'Reguler Travel',
@@ -92,40 +92,60 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
 
   String _normalizeStatus(String raw) {
     final s = raw.toLowerCase().trim();
-    if (['cancel', 'batal', 'expire'].any(s.contains)) return 'Dibatalkan';
-    if (['complete', 'selesai', 'done'].any(s.contains)) return 'Selesai';
+
+    if (['cancel', 'batal', 'expire'].any(s.contains)) {
+      return 'Dibatalkan';
+    }
+
+    if (['complete', 'selesai', 'done'].any(s.contains)) {
+      return 'Selesai';
+    }
+
     return 'Mendatang';
   }
 
   String _formatJam(String raw) {
     final d = DateTime.tryParse(raw);
+
     if (d != null) {
       return '${d.hour.toString().padLeft(2, '0')}:'
           '${d.minute.toString().padLeft(2, '0')}';
     }
+
     final m = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(raw);
-    return m != null ? '${m.group(1)!.padLeft(2, '0')}:${m.group(2)}' : raw;
+
+    return m != null
+        ? '${m.group(1)!.padLeft(2, '0')}:${m.group(2)}'
+        : raw;
   }
 
   String _formatTanggal(String raw) {
     final d = DateTime.tryParse(raw);
+
     if (d == null) return raw;
+
     const bulan = [
       'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
       'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
     ];
+
     final t = d.isUtc ? d.toLocal() : d;
+
     return '${t.day} ${bulan[t.month - 1]} ${t.year}';
   }
 
   String _formatHarga(String raw) {
     if (raw.toLowerCase().contains('rp')) return raw;
+
     final angka = double.tryParse(raw);
+
     if (angka == null) return raw;
+
     final titik = angka.round().toString().replaceAllMapped(
           RegExp(r'\B(?=(\d{3})+(?!\d))'),
           (_) => '.',
         );
+
     return 'Rp. $titik';
   }
 
@@ -136,50 +156,62 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
     }
 
     Element? mainNavElement;
+
     context.visitAncestorElements((element) {
       if (element.widget.runtimeType.toString() == 'MainNavigation') {
         mainNavElement = element;
         return false;
       }
+
       return true;
     });
 
     if (mainNavElement != null) {
       Scaffold? rootScaffold;
+
       void findScaffold(Element el) {
         if (rootScaffold != null) return;
+
         if (el.widget is Scaffold) {
           rootScaffold = el.widget as Scaffold;
           return;
         }
+
         el.visitChildElements(findScaffold);
       }
 
       mainNavElement!.visitChildElements(findScaffold);
 
       final bottomNavWidget = rootScaffold?.bottomNavigationBar;
+
       if (bottomNavWidget != null) {
         Element? bottomNavElement;
+
         void findBottomNav(Element el) {
           if (bottomNavElement != null) return;
+
           if (el.widget == bottomNavWidget) {
             bottomNavElement = el;
             return;
           }
+
           el.visitChildElements(findBottomNav);
         }
 
         mainNavElement!.visitChildElements(findBottomNav);
 
         final navTapCallbacks = <VoidCallback>[];
+
         void collectNavTaps(Element el) {
           if (el.widget is GestureDetector) {
             final gd = el.widget as GestureDetector;
+
             if (gd.onTap != null) {
               navTapCallbacks.add(gd.onTap!);
               return;
             }
           }
+
           el.visitChildElements(collectNavTaps);
         }
 
@@ -201,14 +233,6 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filteredList = _daftarRiwayat.where((item) {
-      if (_selectedFilter == 'Semua') return true;
-      if (_selectedFilter.contains('Mendatang')) {
-        return item['status'] == 'Mendatang';
-      }
-      return item['status'] == _selectedFilter;
-    }).toList();
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -216,9 +240,13 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(),
-            _buildFilterTabs(),
-            const SizedBox(height: 16),
-            Expanded(child: _buildContent(filteredList)),
+
+            // Jarak header diperkecil
+            const SizedBox(height: 4),
+
+            Expanded(
+              child: _buildContent(_daftarRiwayat),
+            ),
           ],
         ),
       ),
@@ -232,7 +260,10 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
         onTap: _handleBackToHome,
         borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 6,
+            vertical: 4,
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -257,60 +288,11 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
     );
   }
 
-  Widget _buildFilterTabs() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        children: _filterTabs.map((tab) {
-          final isSelected = _selectedFilter == tab;
-          return Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(right: tab == _filterTabs.last ? 0 : 8),
-              child: GestureDetector(
-                onTap: () => setState(() => _selectedFilter = tab),
-                child: Container(
-                  height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  alignment: Alignment.center,
-                  // Tanpa border, gaya sama seperti card riwayat (shadow lembut)
-                  decoration: BoxDecoration(
-                    color: isSelected ? _blue : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isSelected
-                            ? _blue.withOpacity(0.25)
-                            : Colors.black.withOpacity(0.11),
-                        blurRadius: 10,
-                        spreadRadius: 0,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Text(
-                    tab,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: GoogleFonts.poppins(
-                      fontSize: 9.5,
-                      height: 1.15,
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.w500,
-                      color: isSelected ? Colors.white : Colors.black87,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
   Widget _buildContent(List<RiwayatBookingItem> filteredList) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: _blue));
+      return const Center(
+        child: CircularProgressIndicator(color: _blue),
+      );
     }
 
     if (_errorMessage != null) {
@@ -323,13 +305,11 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
     }
 
     if (filteredList.isEmpty) {
-      final semua = _selectedFilter == 'Semua';
       return _buildMessageState(
         icon: LucideIcons.ticket,
-        title: semua ? 'Belum Ada Pesanan' : 'Tidak Ada Pesanan',
-        message: semua
-            ? 'Riwayat pesananmu akan muncul di sini\nsetelah kamu melakukan booking.'
-            : 'Belum ada pesanan pada kategori ini.',
+        title: 'Belum Ada Pesanan',
+        message:
+            'Riwayat pesananmu akan muncul di sini\nsetelah kamu melakukan booking.',
       );
     }
 
@@ -338,9 +318,14 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
       onRefresh: _loadRiwayat,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+
+        // Padding atas ditambah agar shadow card tidak terpotong
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+
         itemCount: filteredList.length,
-        itemBuilder: (context, i) => _buildRiwayatCard(context, filteredList[i]),
+        itemBuilder: (context, i) {
+          return _buildRiwayatCard(context, filteredList[i]);
+        },
       ),
     );
   }
@@ -377,7 +362,9 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                     ),
                     child: Icon(icon, size: 32, color: _blue),
                   ),
+
                   const SizedBox(height: 16),
+
                   Text(
                     title,
                     textAlign: TextAlign.center,
@@ -387,7 +374,9 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                       color: Colors.black87,
                     ),
                   ),
+
                   const SizedBox(height: 6),
+
                   Text(
                     message,
                     textAlign: TextAlign.center,
@@ -396,8 +385,10 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                       color: Colors.grey.shade700,
                     ),
                   ),
+
                   if (showRetry) ...[
                     const SizedBox(height: 16),
+
                     ElevatedButton(
                       onPressed: _loadRiwayat,
                       style: ElevatedButton.styleFrom(
@@ -432,7 +423,11 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
 
   // ---------- Helper kecil untuk kartu ----------
 
-  Widget _cityColumn(String city, String time, CrossAxisAlignment align) {
+  Widget _cityColumn(
+    String city,
+    String time,
+    CrossAxisAlignment align,
+  ) {
     return Column(
       crossAxisAlignment: align,
       children: [
@@ -458,11 +453,17 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
   Widget _dot(Color color) => Container(
         width: 7,
         height: 7,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+        ),
       );
 
   Widget _line() => Expanded(
-        child: Container(height: 1.5, color: Colors.grey.shade300),
+        child: Container(
+          height: 1.5,
+          color: Colors.grey.shade300,
+        ),
       );
 
   Widget _labelValue(String label, String value) {
@@ -486,7 +487,10 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
     );
   }
 
-  Widget _buildRiwayatCard(BuildContext context, RiwayatBookingItem item) {
+  Widget _buildRiwayatCard(
+    BuildContext context,
+    RiwayatBookingItem item,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -504,7 +508,7 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
       ),
       child: Column(
         children: [
-          // Baris 1: layanan (badge status dihapus)
+          // Baris 1: layanan
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -518,6 +522,7 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
               ),
             ],
           ),
+
           const SizedBox(height: 12),
 
           // Baris 2: rute
@@ -528,6 +533,7 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                 item['jamBerangkat']!,
                 CrossAxisAlignment.start,
               ),
+
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -535,16 +541,23 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                     children: [
                       _dot(_blue),
                       _line(),
+
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 6),
-                        child: Icon(LucideIcons.car, size: 18, color: _blue),
+                        child: Icon(
+                          LucideIcons.car,
+                          size: 18,
+                          color: _blue,
+                        ),
                       ),
+
                       _line(),
                       _dot(_orange),
                     ],
                   ),
                 ),
               ),
+
               _cityColumn(
                 item['tujuan']!,
                 item['jamTiba']!,
@@ -552,6 +565,7 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
               ),
             ],
           ),
+
           Divider(height: 20, color: Colors.grey.shade300),
 
           // Baris 3: tanggal, kode, harga, lihat tiket
@@ -567,6 +581,7 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                   _labelValue('Kode', item['kode']!),
                 ],
               ),
+
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -578,12 +593,16 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                       color: Colors.black87,
                     ),
                   ),
+
                   const SizedBox(height: 4),
+
                   GestureDetector(
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => DetailRiwayatScreen(booking: item),
+                        builder: (_) => DetailRiwayatScreen(
+                          booking: item,
+                        ),
                       ),
                     ),
                     child: Row(
@@ -597,7 +616,9 @@ class _RiwayatBookingScreenState extends State<RiwayatBookingScreen> {
                             color: _orange,
                           ),
                         ),
+
                         const SizedBox(width: 2),
+
                         const Icon(
                           LucideIcons.chevronRight,
                           size: 14,
