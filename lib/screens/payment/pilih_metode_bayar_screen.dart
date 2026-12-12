@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'detail_pembayaran_screen.dart';
+import '../../services/api_config.dart';
 
 class PilihMetodeBayarScreen extends StatefulWidget {
   final String totalBayar;
@@ -33,7 +34,7 @@ class PilihMetodeBayarScreen extends StatefulWidget {
 }
 
 class _PilihMetodeBayarScreenState extends State<PilihMetodeBayarScreen> {
-  static const String _settingsUrl = 'http://localhost:5001/api/settings';
+  static String get _settingsUrl => '${ApiConfig.baseUrl}/settings';
   static const String _defaultDanaNumber = '0811-2345-6789';
   static const String _defaultDanaHolder = 'Marlibu Travel';
 

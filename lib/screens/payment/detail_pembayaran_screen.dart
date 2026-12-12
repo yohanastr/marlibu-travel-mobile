@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../services/api_config.dart';
 import '../../services/private_trip_payment_service.dart';
 import 'status_pembayaran_screen.dart';
 
@@ -42,7 +43,7 @@ class DetailPembayaranScreen extends StatefulWidget {
 }
 
 class _DetailPembayaranScreenState extends State<DetailPembayaranScreen> {
-  static const String _apiBaseUrl = 'http://localhost:5001';
+  static String get _apiBaseUrl => ApiConfig.serverUrl;
   static const Color _blue = Color(0xFF0077CC);
   static const Color _textColor = Color(0xFF4A5568);
   static const Color _darkText = Color(0xFF2D3748);

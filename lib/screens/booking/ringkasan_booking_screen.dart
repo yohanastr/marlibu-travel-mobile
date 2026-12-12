@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/schedule_model.dart';
+import '../../services/api_config.dart';
 import '../payment/pilih_metode_bayar_screen.dart';
 
 typedef HeaderMap = Map<String, String>;
@@ -35,7 +36,7 @@ class RingkasanBookingScreen extends StatefulWidget {
 }
 
 class _RingkasanBookingScreenState extends State<RingkasanBookingScreen> {
-  static const String _baseUrl = 'http://localhost:5001/api';
+  static String get _baseUrl => ApiConfig.baseUrl;
   static const Color _orange = Color(0xFFFF8A3D);
   static const Color _blue = Color(0xFF0A66C2);
 

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/schedule_model.dart';
+import '../../services/api_config.dart';
 import 'pilih_kursi_screen.dart';
 
 typedef HeaderMap = Map<String, String>;
@@ -28,7 +29,7 @@ class DetailPerjalananScreen extends StatefulWidget {
 }
 
 class _DetailPerjalananScreenState extends State<DetailPerjalananScreen> {
-  static const String _baseUrl = 'http://localhost:5001/api';
+  static String get _baseUrl => ApiConfig.baseUrl;
 
   final TextEditingController _keberangkatanController = TextEditingController();
   final TextEditingController _kedatanganController = TextEditingController();

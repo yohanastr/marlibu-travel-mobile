@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/schedule_model.dart';
+import '../../services/api_config.dart';
 import 'ringkasan_booking_screen.dart';
 
 typedef HeaderMap = Map<String, String>;
@@ -30,7 +31,7 @@ class PilihKursiScreen extends StatefulWidget {
 }
 
 class _PilihKursiScreenState extends State<PilihKursiScreen> {
-  static const String _baseUrl = 'http://localhost:5001/api';
+  static String get _baseUrl => ApiConfig.baseUrl;
 
   final Set<String> _kursiTerisi = {};
   final Set<String> _kursiDipilih = {};
